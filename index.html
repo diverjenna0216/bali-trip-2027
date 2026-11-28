@@ -486,6 +486,12 @@
   .share-pin-ico{background:none;border:0}
   .share-pin{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#0E5A46;
              color:#fff;font-size:11px;font-weight:800;border:2px solid #fff;box-shadow:0 2px 6px rgba(10,30,24,.35)}
+
+  /* pin clusters */
+  .cluster-ico{background:none;border:0}
+  .cluster-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#0E5A46;
+                color:#fff;font-size:12.5px;font-weight:800;border:3px solid rgba(255,255,255,.92);
+                box-shadow:0 4px 10px rgba(10,30,24,.35)}
 </style>
 </head>
 <body>
@@ -1792,7 +1798,7 @@
   }
 
   /* ---------------- map view ---------------- */
-  var mapObj = null, mapMarkerById = {}, selectedPlaceId = null, lastFitKey = '';
+  var mapObj = null, mapLayer = null, mapMarkerById = {}, selectedPlaceId = null, lastFitKey = '';
 
   function mapAvailable(){ return typeof L !== 'undefined' && !!L.map; }
   function ensureMap(){
@@ -1806,6 +1812,9 @@
       attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
     }).addTo(mapObj);
     mapObj.setView([-8.6200, 115.2200], 8);
+    mapObj.on('moveend', function(){
+      if(!state.shareMode && state.tab==='places' && state.placesView==='map') drawMapMarkers();
+    });
     return mapObj;
   }
   function pinIcon(p, trip){
@@ -1820,6 +1829,30 @@
       + face + '</svg></span>';
     return L.divIcon({html:html, className:'pin-ico', iconSize:[28,37], iconAnchor:[14,36]});
   }
+  function clusterIcon(n){
+    return L.divIcon({html:'<span class="cluster-mark">'+n+'</span>', className:'cluster-ico', iconSize:[36,36], iconAnchor:[18,18]});
+  }
+  /* Merge pins that would sit within a few pixels of each other at the current zoom. */
+  function groupPins(map, items, coordFn, radius){
+    var groups = [];
+    items.forEach(function(it){
+      var c = coordFn(it);
+      if(!c) return;
+      var pt = map.latLngToContainerPoint(c);
+      var g = null;
+      for(var i=0;i<groups.length;i++){
+        if(groups[i].pt.distanceTo(pt) < radius){ g = groups[i]; break; }
+      }
+      if(!g){
+        groups.push({items:[it], latlngs:[c], pt:pt, sx:pt.x, sy:pt.y});
+      } else {
+        g.sx += pt.x; g.sy += pt.y;
+        g.items.push(it); g.latlngs.push(c);
+        g.pt = L.point(g.sx/g.items.length, g.sy/g.items.length);
+      }
+    });
+    return groups;
+  }
   function renderMap(){
     var trip = curTrip();
     var tip = $('#mapTip');
@@ -1832,37 +1865,18 @@
     var m = ensureMap();
     if(!m) return;
 
-    Object.keys(mapMarkerById).forEach(function(k){ m.removeLayer(mapMarkerById[k]); });
-    mapMarkerById = {};
-
     var list = filteredPlaces(trip);
     if(selectedPlaceId && !list.some(function(p){ return p.id===selectedPlaceId; })) selectedPlaceId = null;
 
     m.invalidateSize();
-    var noCoord = 0;
-    list.forEach(function(p){
-      var c = placeCoords(p, trip);
-      if(!c){ noCoord++; return; }
-      var mk = L.marker(c, {icon:pinIcon(p, trip), title:p.name, riseOnHover:true,
-                            zIndexOffset: p.id===selectedPlaceId ? 1000 : 0});
-      mk.on('click', function(){
-        selectedPlaceId = p.id;
-        highlightPin();
-        renderMapCard();
-        var card = $('#mapCard');
-        if(card) setTimeout(function(){ card.scrollIntoView({behavior:'smooth', block:'nearest'}); }, 60);
-      });
-      mk.addTo(m);
-      mapMarkerById[p.id] = mk;
-    });
-    highlightPin();
-
+    var noCoord = list.filter(function(p){ return !placeCoords(p, trip); }).length;
     if(tip){
       if(!list.length) tip.textContent = t('mapEmpty');
       else if(noCoord) tip.textContent = t('mapNoCoords', {n:noCoord});
       else tip.textContent = t('mapTip');
     }
 
+    /* Move the viewport only when the filtered set changes, not on every repaint. */
     var key = trip.id+'|'+state.ownerFilter+'|'+state.areaFilter+'|'+list.map(function(p){ return p.id; }).join(',');
     if(key !== lastFitKey){
       var pts = list.map(function(p){ return placeCoords(p, trip); }).filter(Boolean);
@@ -1872,7 +1886,41 @@
         else m.flyToBounds(L.latLngBounds(pts), {padding:[32,32], maxZoom:14, duration:.7});
       }
     }
+    drawMapMarkers();
     renderMapCard();
+  }
+  function drawMapMarkers(){
+    var m = mapObj, trip = curTrip();
+    if(!m || !trip) return;
+    if(!mapLayer) mapLayer = L.layerGroup().addTo(m);
+    mapLayer.clearLayers();
+    mapMarkerById = {};
+
+    var list = filteredPlaces(trip);
+    var groups = groupPins(m, list, function(p){ return placeCoords(p, trip); }, 28);
+    groups.forEach(function(g){
+      if(g.items.length === 1){
+        var p = g.items[0];
+        var mk = L.marker(g.latlngs[0], {icon:pinIcon(p, trip), title:p.name, riseOnHover:true,
+                                        zIndexOffset: p.id===selectedPlaceId ? 1000 : 0});
+        mk.on('click', function(){
+          selectedPlaceId = p.id;
+          highlightPin();
+          renderMapCard();
+          var card = $('#mapCard');
+          if(card) setTimeout(function(){ card.scrollIntoView({behavior:'smooth', block:'nearest'}); }, 60);
+        });
+        mk.addTo(mapLayer);
+        mapMarkerById[p.id] = mk;
+      } else {
+        var cl = L.marker(m.containerPointToLatLng(g.pt), {icon:clusterIcon(g.items.length), title:g.items.length+' spots'});
+        cl.on('click', function(){
+          m.flyToBounds(L.latLngBounds(g.latlngs), {padding:[46,46], maxZoom:16, duration:.55});
+        });
+        cl.addTo(mapLayer);
+      }
+    });
+    highlightPin();
   }
   function highlightPin(){
     Object.keys(mapMarkerById).forEach(function(k){
@@ -2425,37 +2473,51 @@
     renderShareMap(rows);
   }
 
-  var shareMapObj = null, shareMarkers = [];
+  var shareMapObj = null, shareLayer = null, shareRows = [];
   function renderShareMap(rows){
     var el = $('#shareMap');
     if(!el) return;
-    if(!mapAvailable()){
-      el.style.display = 'none';
-      return;
-    }
+    shareRows = rows || [];
+    if(!mapAvailable()){ el.style.display = 'none'; return; }
     if(!shareMapObj){
       shareMapObj = L.map(el, {scrollWheelZoom:false, zoomControl:true, attributionControl:true});
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom:19, minZoom:3,
         attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
       }).addTo(shareMapObj);
+      shareMapObj.on('moveend', function(){ if(state.shareMode) drawShareMarkers(); });
     }
-    shareMarkers.forEach(function(m){ shareMapObj.removeLayer(m); });
-    shareMarkers = [];
-    var pts = [];
-    rows.forEach(function(r, i){
-      if(r[3]==null || r[4]==null) return;
-      var mk = L.marker([r[3], r[4]], {icon:sharePin(i+1), title:r[0]}).addTo(shareMapObj);
-      shareMarkers.push(mk);
-      pts.push([r[3], r[4]]);
-    });
+    var pts = shareRows.filter(function(r){ return r[3]!=null && r[4]!=null; }).map(function(r){ return [r[3], r[4]]; });
     el.style.display = pts.length ? '' : 'none';
     setTimeout(function(){
       if(!shareMapObj) return;
       shareMapObj.invalidateSize();
       if(pts.length === 1) shareMapObj.setView(pts[0], 14);
       else if(pts.length > 1) shareMapObj.fitBounds(L.latLngBounds(pts), {padding:[28,28], maxZoom:14});
+      drawShareMarkers();
     }, 60);
+  }
+  function drawShareMarkers(){
+    var m = shareMapObj;
+    if(!m) return;
+    if(!shareLayer) shareLayer = L.layerGroup().addTo(m);
+    shareLayer.clearLayers();
+    var items = shareRows.map(function(r, i){ return {r:r, i:i}; });
+    var groups = groupPins(m, items, function(it){
+      return (it.r[3]!=null && it.r[4]!=null) ? [it.r[3], it.r[4]] : null;
+    }, 26);
+    groups.forEach(function(g){
+      if(g.items.length === 1){
+        var it = g.items[0];
+        L.marker(g.latlngs[0], {icon:sharePin(it.i+1), title:it.r[0]}).addTo(shareLayer);
+      } else {
+        var cl = L.marker(m.containerPointToLatLng(g.pt), {icon:clusterIcon(g.items.length)});
+        cl.on('click', function(){
+          m.flyToBounds(L.latLngBounds(g.latlngs), {padding:[40,40], maxZoom:16, duration:.55});
+        });
+        cl.addTo(shareLayer);
+      }
+    });
   }
   function sharePin(n){
     var html = '<span class="share-pin">'+n+'</span>';
