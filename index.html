@@ -346,9 +346,12 @@
   .toast-act{font-size:12.5px;font-weight:800;color:#8FD8BC;border-left:1px solid rgba(255,255,255,.22);padding-left:10px;flex:none}
 
   @media (max-width:379px){
-    .bar-row{gap:7px}
-    .brand{font-size:15.5px}
-    .btn-coral{font-size:12px;padding:9px 10px}
+    .bar-row{gap:6px}
+    .brand{font-size:14.5px}
+    .brand-home{gap:6px}
+    .btn-ghost-ico{width:28px;height:28px;border-radius:9px}
+    .btn-ghost-ico .i{width:13px;height:13px}
+    .btn-coral{font-size:12px;padding:9px 9px}
     .btn-coral.sm{font-size:12px}
     .seg.lang button{padding:6px 6px}
     .tab{font-size:11.5px;gap:3px;padding:10px 0 11px;white-space:nowrap}
@@ -390,11 +393,15 @@
            font-size:11px;font-weight:700;color:#7C8983;letter-spacing:-.1px}
   .tc-foot .tc-total{margin-left:auto;color:#0E5A46;font-weight:800;font-size:12px}
 
-  .detail-top{margin-top:14px}
-  .back-link{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:800;
-             color:#0E5A46;letter-spacing:-.2px;background:#E7F1EB;border-radius:8px;padding:5px 10px 5px 6px}
-  .back-link .i{width:13px;height:13px;stroke-width:2.1}
-  .page-head .back-link{margin-bottom:6px}
+  /* brand area: double-tap (owner only) goes to the hub */
+  .brand-home{display:flex;align-items:center;gap:9px;padding:0;margin:0;background:none;
+              border-radius:12px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+  .brand-home .logo{transition:transform .12s ease}
+  .brand-home:active .logo{transform:scale(.92)}
+  .btn-ghost-ico{width:32px;height:32px;display:grid;place-items:center;border-radius:10px;flex:none;
+                 background:#fff;border:1px solid #DCDFD5;color:#0E5A46;box-shadow:0 2px 6px rgba(22,44,35,.05)}
+  .btn-ghost-ico .i{width:15px;height:15px;stroke-width:1.9}
+  .btn-ghost-ico:active{background:#EDEBE2}
 
   .ph-actions{display:flex;gap:6px;flex:none}
   .ph-row h1{font-size:24px}
@@ -499,15 +506,20 @@
 
   <header class="appbar" id="appbar">
     <div class="bar-row">
-      <div class="logo" aria-hidden="true">
-        <svg class="i" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z"/><path d="M10 9.5c1.4-1.2 2.6-1.2 4 0s2.6 1.2 4 0"/><path d="M10 14.5c1.4-1.2 2.6-1.2 4 0s2.6 1.2 4 0"/></svg>
-      </div>
-      <div class="brand" data-i18n="appTitle">여행장부</div>
+      <button class="brand-home" id="brandHome" type="button">
+        <span class="logo" aria-hidden="true">
+          <svg class="i" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z"/><path d="M10 9.5c1.4-1.2 2.6-1.2 4 0s2.6 1.2 4 0"/><path d="M10 14.5c1.4-1.2 2.6-1.2 4 0s2.6 1.2 4 0"/></svg>
+        </span>
+        <span class="brand" data-i18n="appTitle">여행장부</span>
+      </button>
       <div class="bar-right">
         <div class="seg lang" id="langToggle">
           <button data-lang="ko">KR</button>
           <button data-lang="en">EN</button>
         </div>
+        <button class="btn-ghost-ico hide" id="tripLinkBtn" type="button" aria-label="동행자 링크 복사" title="동행자 링크 복사">
+          <svg class="i" viewBox="0 0 24 24"><path d="M10.2 13.8a3.7 3.7 0 0 0 5.2 0l2.6-2.6a3.7 3.7 0 0 0-5.2-5.2l-1.4 1.4"/><path d="M13.8 10.2a3.7 3.7 0 0 0-5.2 0l-2.6 2.6a3.7 3.7 0 0 0 5.2 5.2l1.4-1.4"/></svg>
+        </button>
         <button class="btn-coral hide" id="quickAdd">
           <svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
           <span data-i18n="addExpense">지출 추가</span>
@@ -557,12 +569,6 @@
 
     <!-- ================= TRIP HOME ================= -->
     <section class="view" id="view-home">
-      <div class="detail-top">
-        <button class="back-link" data-back>
-          <svg class="i" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
-          <span data-i18n="backTrips">전체 여행</span>
-        </button>
-      </div>
       <div class="hero" id="tripHero">
         <div class="hero-media"></div>
         <div class="hero-shade"></div>
@@ -642,10 +648,6 @@
     <!-- ================= PLACES ================= -->
     <section class="view" id="view-places">
       <div class="page-head">
-        <button class="back-link" data-back>
-          <svg class="i" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
-          <span data-i18n="backTrips">전체 여행</span>
-        </button>
         <div class="ph-row">
           <h1 data-i18n="placesTitle">맛집·핫플</h1>
           <div class="ph-actions">
@@ -684,10 +686,6 @@
     <!-- ================= EXPENSES ================= -->
     <section class="view" id="view-expenses">
       <div class="page-head">
-        <button class="back-link" data-back>
-          <svg class="i" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
-          <span data-i18n="backTrips">전체 여행</span>
-        </button>
         <div class="ph-row"><h1 data-i18n="expensesTitle">지출 내역</h1></div>
         <p class="sub" data-i18n="expensesSub">결제자와 분담 방식을 함께 적어두면 정산이 쉬워져요</p>
       </div>
@@ -698,10 +696,6 @@
     <!-- ================= SETTLE ================= -->
     <section class="view" id="view-settle">
       <div class="page-head">
-        <button class="back-link" data-back>
-          <svg class="i" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
-          <span data-i18n="backTrips">전체 여행</span>
-        </button>
         <div class="ph-row"><h1 data-i18n="settleTitle">정산</h1></div>
       </div>
 
@@ -1064,6 +1058,7 @@
       errTripTitle:'여행 제목을 입력해 주세요', errDates:'가는 날과 오는 날을 확인해 주세요',
       errPeople:'참여자를 한 명 이상 입력해 주세요', tripAdded:'여행을 추가했어요',
       backTrips:'전체 여행',
+      companionLink:'동행자 링크', linkCopied:'동행자 링크를 복사했어요',
       tabHome:'여행 홈', tabPlaces:'맛집·핫플', tabExpenses:'지출 내역', tabSettle:'정산',
       glance:'경비 한눈에 보기', totalCost:'총 여행 경비', totalSub:'전체 지출 {n}건',
       rateNote:'100 {c} = {r}원', whoLine:'{who} · {n}명', nights:'{n}박 {m}일',
@@ -1134,6 +1129,7 @@
       errTripTitle:'Please enter a trip title', errDates:'Please check the travel dates',
       errPeople:'Please enter at least one name', tripAdded:'Trip added',
       backTrips:'All trips',
+      companionLink:'Companion link', linkCopied:'Companion link copied',
       tabHome:'Trip home', tabPlaces:'Spots', tabExpenses:'Expenses', tabSettle:'Settle up',
       glance:'Trip costs', totalCost:'Total trip cost', totalSub:'{n} expenses',
       rateNote:'100 {c} = {r} KRW', whoLine:'{who} · {n}', nights:'{n} nights, {m} days',
@@ -1545,7 +1541,8 @@
   var state = {
     lang:'ko', trips:[], currentTripId:null, tab:'home',
     hubFilter:'all', placesView:'list', ownerFilter:'all', areaFilter:'all',
-    currency:'KRW', selectedDate:null, shareMode:null, shareData:null
+    currency:'KRW', selectedDate:null, shareMode:null, shareData:null,
+    linkMode:false   /* opened via a companion link (?trip=): the hub stays closed */
   };
   var formState = {cur:'', payer:'', split:'even', owner:'', comp:'adam'};
   var shareSel = {};
@@ -1613,6 +1610,8 @@
     document.documentElement.lang = state.lang;
     $$('[data-i18n]').forEach(function(el){ el.textContent = t(el.dataset.i18n); });
     $$('[data-ph]').forEach(function(el){ el.placeholder = t(el.dataset.ph); });
+    var lb = $('#tripLinkBtn');
+    if(lb){ lb.setAttribute('aria-label', t('companionLink')); lb.setAttribute('title', t('companionLink')); }
     $$('#langToggle button').forEach(function(b){ b.classList.toggle('on', b.dataset.lang===state.lang); });
   }
 
@@ -2058,9 +2057,12 @@
       return;
     }
     var trip = curTrip();
+    if(state.linkMode && !trip && state.trips.length){ state.currentTripId = state.trips[0].id; trip = curTrip(); }
+    if(state.linkMode && !trip && !state.trips.length){ state.linkMode = false; }  /* never leave a blank screen */
     var inTrip = !!trip;
     document.body.classList.remove('share-mode');
-    $('#view-hub').classList.toggle('on', !inTrip);
+    document.body.classList.toggle('link-mode', state.linkMode);
+    $('#view-hub').classList.toggle('on', !inTrip && !state.linkMode);
     ['home','places','expenses','settle'].forEach(function(k){
       $('#view-'+k).classList.toggle('on', inTrip && state.tab===k);
     });
@@ -2068,6 +2070,7 @@
     $$('#tabs .tab').forEach(function(b){ b.classList.toggle('on', b.dataset.tab===state.tab); });
     $('#tabs').classList.toggle('hide', !inTrip);
     $('#quickAdd').classList.toggle('hide', !inTrip);
+    $('#tripLinkBtn').classList.toggle('hide', !inTrip);
     $('#addTripTop').classList.toggle('hide', inTrip);
     if(document.body.classList.contains('locked')) document.body.classList.remove('locked');
 
@@ -2311,10 +2314,53 @@
     save(); renderAll();
     window.scrollTo({top:0});
   }
+  /* Hub is reachable only by double-tapping the brand (owner), never from a
+     companion link (?trip=) or a shared recommendation (?share=). */
   function closeTrip(){
+    if(state.linkMode || state.shareMode) return;
     state.currentTripId = null;
     save(); renderAll();
     window.scrollTo({top:0});
+  }
+  /* ---------- companion link (?trip=slug) ---------- */
+  function tripSlug(trip){
+    var base = String(trip.id||'').replace(/^t_/,'').replace(/[^A-Za-z0-9_-]+/g,'-')
+                 .replace(/-+/g,'-').replace(/^-|-$/g,'').toLowerCase();
+    var yr = String(trip.start||'').slice(0,4);
+    if(!base) base = String(trip.id||'').toLowerCase().replace(/^t_/,'') || 'trip';
+    if(yr && base.indexOf(yr) < 0) base += '-' + yr;
+    return base;
+  }
+  function findTripByParam(v){
+    if(!v) return null;
+    var raw = String(v).trim().toLowerCase();
+    if(!raw) return null;
+    var hit = null;
+    state.trips.forEach(function(tr){
+      if(hit) return;
+      if(String(tr.id).toLowerCase() === raw || tripSlug(tr) === raw) hit = tr;
+    });
+    if(hit) return hit;
+    state.trips.forEach(function(tr){
+      if(hit) return;
+      var bare = String(tr.id).toLowerCase().replace(/^t_/,'');
+      if(bare === raw || (bare + '-' + String(tr.start||'').slice(0,4)) === raw) hit = tr;
+    });
+    return hit;
+  }
+  function tripLink(trip){
+    return location.origin + location.pathname + '?trip=' + encodeURIComponent(tripSlug(trip));
+  }
+  function bootTripLink(raw){
+    if(!raw) return false;
+    state.linkMode = true;
+    var trip = findTripByParam(raw);
+    if(!trip && state.trips.length) trip = state.trips[0];
+    if(!trip) return false;
+    state.currentTripId = trip.id;
+    state.tab = 'home';
+    state.currency = 'KRW';
+    return true;
   }
   function switchTab(name){
     state.tab = name;
@@ -2570,7 +2616,23 @@
       });
     });
 
-    $$('[data-back]').forEach(function(b){ b.addEventListener('click', closeTrip); });
+    /* owner-only way back to the hub: double-tap (two taps within 0.8s) the brand.
+       Never active on a companion link (?trip=) or a shared list (?share=). */
+    var lastBrandTap = 0;
+    $('#brandHome').addEventListener('click', function(){
+      if(state.linkMode || state.shareMode) return;
+      var now = Date.now();
+      if(now - lastBrandTap <= 800){ lastBrandTap = 0; closeTrip(); }
+      else { lastBrandTap = now; }
+    });
+
+    /* copy the companion link for the open trip */
+    $('#tripLinkBtn').addEventListener('click', function(){
+      var trip = curTrip();
+      if(!trip) return;
+      copyText(tripLink(trip)).then(function(ok){ toast(ok ? t('linkCopied') : t('copyFail')); });
+    });
+
     $('#quickAdd').addEventListener('click', openExpense);
     $('#addPlaceTop').addEventListener('click', openPlace);
     $('#addTripTop').addEventListener('click', openTripSheet);
@@ -2755,8 +2817,12 @@
   }
 
   /* ---------------- init ---------------- */
-  var sharedLink = null;
-  try{ sharedLink = new URLSearchParams(location.search).get('share'); }catch(e){}
+  var sharedLink = null, tripLinkParam = null;
+  try{
+    var usp = new URLSearchParams(location.search);
+    sharedLink = usp.get('share');
+    tripLinkParam = usp.get('trip');
+  }catch(e){}
   var hadStore = load();
   if(!hadStore && !sharedLink){
     state.trips = seedTrips();
@@ -2772,7 +2838,9 @@
   normalizeTrips();
   if(!sharedLink) save();
   bind();
-  if(!bootShare()) renderAll();
+  if(bootShare()) return;
+  if(tripLinkParam) bootTripLink(tripLinkParam);
+  renderAll();
 })();
 </script>
 </body>
