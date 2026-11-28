@@ -6,11 +6,15 @@
 <meta name="theme-color" content="#F6F5F0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="발리 여행장부">
+<meta name="apple-mobile-web-app-title" content="여행장부">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
-<title>발리 여행장부 · Bali Trip Ledger</title>
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<title>여행장부 · Trip Ledger</title>
 <style>
+
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0}
   body{
@@ -192,6 +196,35 @@
   .achip{flex:none;font-size:11px;font-weight:700;padding:5px 9px;border-radius:8px;background:#EFEDE4;color:#75837D;white-space:nowrap}
   .achip.on{background:#E1EEE7;color:#0E5A46}
 
+  /* ---------- list / map toggle + map ---------- */
+  .view-seg{display:flex;background:#E9E7DE;border-radius:11px;padding:3px;gap:3px;margin-top:13px}
+  .view-seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;
+                   padding:7px 8px;border-radius:9px;font-size:12.5px;font-weight:800;
+                   color:#6E7C76;letter-spacing:-.2px;line-height:1.2}
+  .view-seg button.on{background:#fff;color:#0E5A46;box-shadow:0 1px 3px rgba(20,40,30,.14)}
+  .view-seg .i{width:14px;height:14px}
+  .map-wrap{display:none;margin-top:10px}
+  .map-wrap.on{display:block}
+  .bali-map{position:relative;z-index:0;height:min(58vh,440px);border-radius:18px;overflow:hidden;
+            border:1px solid #E4E1D6;background:#EDEAE1;box-shadow:0 6px 18px rgba(22,44,35,.09)}
+  .bali-map .leaflet-container{font-family:inherit}
+  .bali-map .leaflet-control-attribution{font-size:9.5px;background:rgba(255,255,255,.82);color:#7C8983}
+  .bali-map .leaflet-control-attribution a{color:#0E5A46}
+  .bali-map .leaflet-bar a{color:#0E5A46;border-color:#E4E1D6}
+  .map-tip{font-size:11px;font-weight:700;color:#8A958F;letter-spacing:-.2px;margin:8px 2px 0}
+  .map-tip:empty{display:none}
+  .pin-ico{background:none;border:0}
+  .pin-mark{display:block;transform-origin:50% 100%;transition:transform .16s ease;
+            filter:drop-shadow(0 3px 4px rgba(15,35,28,.30))}
+  .pin-ico.sel .pin-mark{transform:scale(1.12)}
+  .pin-mark.visited{opacity:.86}
+  .map-card{background:#fff;border:1px solid #EDEAE1;border-radius:16px;padding:12px 13px;
+            box-shadow:0 2px 8px rgba(22,44,35,.045);margin-top:9px}
+  .map-card:empty{display:none}
+  .map-card .place-foot{margin-top:10px}
+  .mcoords{font-size:10px;font-weight:700;color:#A3ADA8;margin-top:7px;letter-spacing:.2px}
+  .conv.hint{color:#8A958F;font-weight:600;line-height:1.4;min-height:0}
+
   /* ---------- place list ---------- */
   .list{margin-top:11px;display:flex;flex-direction:column;gap:8px}
   .place{background:#fff;border:1px solid #EDEAE1;border-radius:16px;padding:12px 13px;
@@ -326,29 +359,160 @@
     .hchip{font-size:10.5px}
     .hero-title{font-size:25px}
   }
+
+  /* ================= TRIPS HUB ================= */
+  .hide{display:none !important}
+  .hub-head h1{font-size:28px}
+  .hub-stats{display:flex;gap:7px;margin-top:14px}
+  .hstat{flex:1;background:#fff;border:1px solid #EDEAE1;border-radius:13px;padding:9px 11px;box-shadow:0 2px 8px rgba(22,44,35,.04)}
+  .hstat b{display:block;font-size:18px;font-weight:800;letter-spacing:-.6px;line-height:1.2}
+  .hstat span{font-size:10px;font-weight:700;color:#8A958F;letter-spacing:-.1px}
+  .hstat.up b{color:#0E5A46}
+  .hstat.past b{color:#7C8983}
+  .trip-list{display:flex;flex-direction:column;gap:11px;margin-top:12px}
+  .trip-card{display:block;width:100%;text-align:left;background:#fff;border:1px solid #E9E5DA;
+             border-radius:18px;overflow:hidden;box-shadow:0 4px 14px rgba(22,44,35,.07);padding:0}
+  .trip-card:active{transform:scale(.995)}
+  .tc-band{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 14px;
+           color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.3px}
+  .t-bali .tc-band{background:linear-gradient(100deg,#0B5341,#17765C)}
+  .t-bangkok .tc-band{background:linear-gradient(100deg,#8A3B1E,#C8703A)}
+  .t-tokyo .tc-band{background:linear-gradient(100deg,#232E63,#4C5CA8)}
+  .t-default .tc-band{background:linear-gradient(100deg,#2A3B55,#4C6B8A)}
+  .tc-state{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.34);
+            padding:2px 8px;border-radius:999px;font-size:9.5px;letter-spacing:.2px}
+  .tc-body{padding:12px 14px 10px}
+  .tc-title{font-size:17px;font-weight:800;letter-spacing:-.6px;line-height:1.25}
+  .tc-meta{font-size:11px;font-weight:700;color:#8A958F;margin-top:3px;letter-spacing:-.1px}
+  .tc-people{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+  .pchip{font-size:9.5px;font-weight:800;padding:3px 7px;border-radius:999px;background:#EDEBE2;color:#5C6B66;letter-spacing:.1px}
+  .tc-foot{display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid #F2EFE7;
+           font-size:11px;font-weight:700;color:#7C8983;letter-spacing:-.1px}
+  .tc-foot .tc-total{margin-left:auto;color:#0E5A46;font-weight:800;font-size:12px}
+
+  .detail-top{margin-top:14px}
+  .back-link{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:800;
+             color:#0E5A46;letter-spacing:-.2px;background:#E7F1EB;border-radius:8px;padding:5px 10px 5px 6px}
+  .back-link .i{width:13px;height:13px;stroke-width:2.1}
+  .page-head .back-link{margin-bottom:6px}
+
+  .ph-actions{display:flex;gap:6px;flex:none}
+  .ph-row h1{font-size:24px}
+  .btn-line{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #DCDFD5;
+            color:#0E5A46;font-size:12px;font-weight:800;border-radius:10px;padding:8px 10px;letter-spacing:-.2px;white-space:nowrap}
+  .btn-line .i{width:14px;height:14px}
+  .btn-line.sm{font-size:11.5px;padding:7px 9px;border-radius:10px}
+
+  /* ---------- per-person colours ---------- */
+  .own-badge{background:#EDEBE2;color:#5C6B66}
+  .pill{background:#EDEBE2;color:#5C6B66}
+  .payer-ico{background:#EDEBE2;color:#5C6B66}
+  .spot-count{background:#F1EFE6;color:#5C6B66}
+  .own-badge.w0,.pill.w0,.spot-count.w0,.payer.w0 .payer-ico,.pchip.w0{background:#E8F1EC;color:#0E5A46}
+  .own-badge.w1,.pill.w1,.spot-count.w1,.payer.w1 .payer-ico,.pchip.w1{background:#FCEDE5;color:#BF5030}
+  .own-badge.w2,.pill.w2,.spot-count.w2,.payer.w2 .payer-ico,.pchip.w2{background:#E9ECFA;color:#4256B4}
+  .own-badge.w3,.pill.w3,.spot-count.w3,.payer.w3 .payer-ico,.pchip.w3{background:#F3EAFB;color:#7A4FA0}
+  .payer-grid{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
+  .seg.wrap{flex-wrap:wrap}
+  .seg.wrap button{flex:1 0 46%;white-space:nowrap}
+  .seg.wide.wrap button{min-width:0}
+
+  /* ---------- trip hero variants ---------- */
+  .hero.no-photo .hero-media{display:none}
+  .hero.t-bangkok{background:linear-gradient(140deg,#8A3B1E,#C8703A 52%,#5D2A17)}
+  .hero.t-tokyo{background:linear-gradient(140deg,#22305F,#4C5CA8 52%,#1A2247)}
+  .hero.t-default{background:linear-gradient(140deg,#2A3B55,#4C6B8A 52%,#22303F)}
+
+  /* ---------- new trip form ---------- */
+  .date-pair{display:flex;align-items:center;gap:6px}
+  .date-pair input{width:auto;flex:1;min-width:0;padding:0 8px;font-size:13.5px}
+  .date-pair span{color:#A3ADA8;font-weight:700;flex:none}
+  .settle-sent{line-height:1.6}
+
+  /* ================= SHARE PICK SHEET ================= */
+  .sheet-sub{font-size:11.5px;font-weight:600;color:#7C8983;margin:-4px 0 10px;line-height:1.5;letter-spacing:-.2px}
+  .pick-bar{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+  .mini-btn{font-size:11px;font-weight:800;color:#0E5A46;background:#E7F1EB;border-radius:8px;padding:5px 9px}
+  .pick-count{margin-left:auto;font-size:11px;font-weight:800;color:#8A958F}
+  .pick-list{max-height:40vh;overflow:auto;border:1px solid #EFECE2;border-radius:12px;margin-bottom:12px}
+  .pick-row{display:flex;align-items:flex-start;gap:9px;padding:10px 11px;border-top:1px solid #F3F1EA}
+  .pick-row:first-child{border-top:0}
+  .pick-row input{width:18px;height:18px;accent-color:#0E5A46;margin:1px 0 0;flex:none}
+  .pick-row .pr-name{font-size:12.5px;font-weight:800;letter-spacing:-.3px}
+  .pick-row .pr-meta{font-size:10px;font-weight:700;color:#8A958F;margin-top:1px}
+
+  /* ================= SHARE VIEW ================= */
+  .share-mode .appbar{display:none !important}
+  .share-mode main .view:not(#view-share){display:none !important}
+  .share-mode main{padding-top:14px}
+  #view-share.on{display:block}
+  .share-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px;
+             border-bottom:1px solid #E9E5DA}
+  .share-brand{display:flex;align-items:center;gap:8px;min-width:0}
+  .share-brand .logo{width:28px;height:28px;border-radius:8px}
+  .share-brand .logo .i{width:15px;height:15px}
+  .share-brand b{display:block;font-size:14px;font-weight:800;letter-spacing:-.4px;line-height:1.2}
+  .share-brand span{display:block;font-size:9.5px;font-weight:800;color:#93A09A;letter-spacing:.6px}
+  .share-close{font-size:11.5px;font-weight:800;color:#0E5A46;background:#E7F1EB;border-radius:8px;padding:6px 10px;flex:none}
+  .share-head{margin-top:14px}
+  .share-head .crumb{font-size:10.5px;font-weight:800;color:#0E5A46;letter-spacing:.6px;text-transform:uppercase}
+  .share-head h1{font-size:25px;font-weight:800;letter-spacing:-1px;margin:6px 0 0;line-height:1.2}
+  .share-head p{margin:7px 0 0;font-size:12.5px;font-weight:600;color:#6C7A74;letter-spacing:-.2px;line-height:1.5}
+  .share-by{margin-top:8px;font-size:10.5px;font-weight:700;color:#9AA59F;letter-spacing:.2px}
+  .share-map-wrap{margin-top:13px}
+  .share-map{height:212px}
+  .share-list{display:flex;flex-direction:column;gap:11px;margin-top:14px}
+  .share-card{position:relative;background:#fff;border:1px solid #EAE7DC;border-radius:16px;
+              padding:14px 14px 12px;box-shadow:0 3px 12px rgba(22,44,35,.06)}
+  .share-card .sc-num{position:absolute;top:-8px;left:12px;width:22px;height:22px;border-radius:50%;
+              background:#0E5A46;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;
+              box-shadow:0 2px 6px rgba(14,90,70,.3)}
+  .share-card h3{font-size:15px;font-weight:800;letter-spacing:-.4px;margin:0;padding-right:64px;line-height:1.3}
+  .share-card .sc-meta{font-size:10.5px;font-weight:700;color:#8A958F;margin-top:2px;letter-spacing:-.1px}
+  .share-card .sc-cat{position:absolute;top:12px;right:13px;font-size:9.5px;font-weight:800;
+              color:#0E5A46;background:#E8F1EC;padding:3px 7px;border-radius:7px}
+  .share-card .sc-memo{font-size:12px;font-weight:600;color:#6C7A74;margin:8px 0 0;line-height:1.5;letter-spacing:-.2px}
+  .share-card .sc-link{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;
+              color:#0E5A46;margin-top:9px;letter-spacing:-.2px}
+  .share-card .sc-link .i{width:13px;height:13px}
+  .share-actions{display:flex;gap:8px;margin-top:16px}
+  .share-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;height:46px;
+             border-radius:13px;background:#EDEBE2;color:#3E4F49;font-size:12px;font-weight:800;letter-spacing:-.2px}
+  .share-btn.primary{background:#0E5A46;color:#fff;box-shadow:0 6px 16px rgba(11,83,65,.24)}
+  .share-btn .i{width:15px;height:15px}
+  .share-foot{margin:14px 0 8px;text-align:center;font-size:10.5px;font-weight:700;color:#A9B3AE;letter-spacing:-.1px}
+
+  /* share map pins */
+  .share-pin-ico{background:none;border:0}
+  .share-pin{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#0E5A46;
+             color:#fff;font-size:11px;font-weight:800;border:2px solid #fff;box-shadow:0 2px 6px rgba(10,30,24,.35)}
 </style>
 </head>
 <body>
 <div class="app">
 
-  <header class="appbar">
+  <header class="appbar" id="appbar">
     <div class="bar-row">
       <div class="logo" aria-hidden="true">
         <svg class="i" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z"/><path d="M10 9.5c1.4-1.2 2.6-1.2 4 0s2.6 1.2 4 0"/><path d="M10 14.5c1.4-1.2 2.6-1.2 4 0s2.6 1.2 4 0"/></svg>
       </div>
-      <div class="brand" data-i18n="appTitle">발리 여행장부</div>
+      <div class="brand" data-i18n="appTitle">여행장부</div>
       <div class="bar-right">
         <div class="seg lang" id="langToggle">
           <button data-lang="ko">KR</button>
           <button data-lang="en">EN</button>
         </div>
-        <button class="btn-coral" id="quickAdd">
+        <button class="btn-coral hide" id="quickAdd">
           <svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
           <span data-i18n="addExpense">지출 추가</span>
         </button>
+        <button class="btn-coral" id="addTripTop">
+          <svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          <span data-i18n="addTrip">새 여행</span>
+        </button>
       </div>
     </div>
-    <nav class="tabs" id="tabs">
+    <nav class="tabs hide" id="tabs">
       <button class="tab on" data-tab="home">
         <svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>
         <span data-i18n="tabHome">여행 홈</span>
@@ -363,35 +527,57 @@
       </button>
       <button class="tab" data-tab="settle">
         <svg class="i" viewBox="0 0 24 24"><path d="M4 8.5h13l-3-3"/><path d="M20 15.5H7l3 3"/></svg>
-        <span data-i18n="tabSettle">커플 정산</span>
+        <span data-i18n="tabSettle">정산</span>
       </button>
     </nav>
   </header>
 
   <main>
-    <!-- ================= HOME ================= -->
-    <section class="view on" id="view-home">
-      <div class="hero">
+
+    <!-- ================= HUB: TRIPS ================= -->
+    <section class="view on" id="view-hub">
+      <div class="page-head hub-head">
+        <div class="crumb"><span data-i18n="hubCrumb">TRIP LEDGER</span></div>
+        <div class="ph-row">
+          <h1 data-i18n="hubTitle">내 여행</h1>
+        </div>
+        <p class="sub" data-i18n="hubSub">여행마다 장부와 핫플을 따로 모아요</p>
+      </div>
+      <div class="hub-stats" id="hubStats"></div>
+      <div class="filter-row" id="tripFilters"></div>
+      <div class="trip-list" id="tripList"></div>
+      <div class="foot-note" data-i18n="hubFoot">TRIP LEDGER · JENNA</div>
+    </section>
+
+    <!-- ================= TRIP HOME ================= -->
+    <section class="view" id="view-home">
+      <div class="detail-top">
+        <button class="back-link" data-back>
+          <svg class="i" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+          <span data-i18n="backTrips">전체 여행</span>
+        </button>
+      </div>
+      <div class="hero" id="tripHero">
         <div class="hero-media"></div>
         <div class="hero-shade"></div>
         <div class="hero-compass">N</div>
         <div class="hero-body">
-          <div class="eyebrow"><span class="dash"></span><span>INDONESIA / BALI</span></div>
-          <h1 class="hero-title" data-i18n="tripTitle">발리 여름휴가</h1>
+          <div class="eyebrow"><span class="dash"></span><span id="heroEyebrow">INDONESIA / BALI</span></div>
+          <h1 class="hero-title" id="heroTitle">발리 여름휴가</h1>
           <div class="hero-route">
             <svg class="i" viewBox="0 0 24 24"><path d="M12 21s7-5.7 7-11a7 7 0 1 0-14 0c0 5.3 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>
-            <span data-i18n="tripRoute">자카르타 · 울루와투 · 스미냑 · 우붓</span>
+            <span id="heroRoute">자카르타 · 울루와투 · 스미냑 · 우붓</span>
           </div>
           <div class="hero-chips">
             <span class="hchip">
               <svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>
-              <span data-i18n="tripDates">2027.07.29 - 08.06</span>
+              <span id="heroDates">2027.07.29 - 08.06</span>
             </span>
             <span class="hchip">
               <svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 20c0-3.1 2.5-5 5.5-5s5.5 1.9 5.5 5"/><path d="M16 5.6a3 3 0 0 1 0 5.8M17.5 20c0-2.4-.9-4.1-2.3-5"/></svg>
-              <span data-i18n="tripWho">제나 &amp; 아담 · 2명</span>
+              <span id="heroWho">제나 &amp; 아담 · 2명</span>
             </span>
-            <span class="hchip"><span data-i18n="tripNights">8박 9일</span></span>
+            <span class="hchip"><span id="heroNights">8박 9일</span></span>
           </div>
         </div>
       </div>
@@ -402,7 +588,7 @@
           <button class="rate-btn" id="rateBtn"><span data-i18n="rateNote">100 IDR = 8.8원</span></button>
           <div class="seg cur" id="curToggle">
             <button data-cur="KRW">KRW</button>
-            <button data-cur="IDR">IDR</button>
+            <button data-cur="CUR" id="curLocal">IDR</button>
           </div>
         </div>
       </div>
@@ -414,7 +600,7 @@
           </div>
           <div>
             <div class="tc-label" data-i18n="totalCost">총 여행 경비</div>
-            <div class="tc-sub" id="totalSub">전체 지출 9건</div>
+            <div class="tc-sub" id="totalSub">전체 지출 0건</div>
           </div>
         </div>
         <div class="tc-amount"><b id="totalAmount">0</b><em id="totalUnit">원</em></div>
@@ -444,37 +630,58 @@
         <div id="recentSpots"></div>
       </div>
 
-      <div class="foot-note">2027 BALI SUMMER · JENNA &amp; ADAM</div>
+      <div class="foot-note" id="tripFoot"></div>
     </section>
 
     <!-- ================= PLACES ================= -->
     <section class="view" id="view-places">
       <div class="page-head">
-        <div class="crumb">
-          <svg class="i" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z"/><path d="M4 10h16"/></svg>
-          <span data-i18n="crumbTrip">발리 여름휴가</span>
-        </div>
+        <button class="back-link" data-back>
+          <svg class="i" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+          <span data-i18n="backTrips">전체 여행</span>
+        </button>
         <div class="ph-row">
           <h1 data-i18n="placesTitle">맛집·핫플</h1>
-          <button class="btn-coral sm" id="addPlaceTop">
-            <svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-            <span data-i18n="addPlace">핫플 추가</span>
-          </button>
+          <div class="ph-actions">
+            <button class="btn-line sm" id="shareOpen">
+              <svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4"/><circle cx="17.5" cy="6.2" r="2.4"/><circle cx="17.5" cy="17.8" r="2.4"/><path d="M8.2 10.9l7-3.5M8.2 13.1l7 3.5"/></svg>
+              <span data-i18n="shareRec">추천 공유</span>
+            </button>
+            <button class="btn-coral sm" id="addPlaceTop">
+              <svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+              <span data-i18n="addPlace">핫플 추가</span>
+            </button>
+          </div>
         </div>
         <p class="sub" data-i18n="placesSub">가고 싶은 곳을 모아두고, 다녀오면 체크해요</p>
+      </div>
+      <div class="view-seg" id="viewSeg">
+        <button data-view="list" class="on">
+          <svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>
+          <span data-i18n="viewList">리스트</span>
+        </button>
+        <button data-view="map">
+          <svg class="i" viewBox="0 0 24 24"><path d="M12 21s6.5-5.3 6.5-10.2A6.5 6.5 0 0 0 5.5 10.8C5.5 15.7 12 21 12 21Z"/><circle cx="12" cy="10.4" r="2.2"/></svg>
+          <span data-i18n="viewMap">지도</span>
+        </button>
       </div>
       <div class="filter-row" id="ownerFilters"></div>
       <div class="area-row" id="areaFilters"></div>
       <div class="list" id="placeList"></div>
+      <div class="map-wrap" id="mapWrap">
+        <div class="bali-map" id="baliMap"></div>
+        <div class="map-tip" id="mapTip"></div>
+        <div class="map-card" id="mapCard"></div>
+      </div>
     </section>
 
     <!-- ================= EXPENSES ================= -->
     <section class="view" id="view-expenses">
       <div class="page-head">
-        <div class="crumb">
-          <svg class="i" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z"/><path d="M4 10h16"/></svg>
-          <span data-i18n="crumbTrip">발리 여름휴가</span>
-        </div>
+        <button class="back-link" data-back>
+          <svg class="i" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+          <span data-i18n="backTrips">전체 여행</span>
+        </button>
         <div class="ph-row"><h1 data-i18n="expensesTitle">지출 내역</h1></div>
         <p class="sub" data-i18n="expensesSub">결제자와 분담 방식을 함께 적어두면 정산이 쉬워져요</p>
       </div>
@@ -485,11 +692,11 @@
     <!-- ================= SETTLE ================= -->
     <section class="view" id="view-settle">
       <div class="page-head">
-        <div class="crumb">
-          <svg class="i" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z"/><path d="M4 10h16"/></svg>
-          <span data-i18n="crumbTrip">발리 여름휴가</span>
-        </div>
-        <div class="ph-row"><h1 data-i18n="settleTitle">커플 정산</h1></div>
+        <button class="back-link" data-back>
+          <svg class="i" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+          <span data-i18n="backTrips">전체 여행</span>
+        </button>
+        <div class="ph-row"><h1 data-i18n="settleTitle">정산</h1></div>
       </div>
 
       <div class="settle-card">
@@ -528,6 +735,51 @@
         <ul id="basisList"></ul>
       </div>
     </section>
+
+    <!-- ================= SHARE (read-only recommendation) ================= -->
+    <section class="view" id="view-share">
+      <div class="share-top">
+        <div class="share-brand">
+          <div class="logo" aria-hidden="true">
+            <svg class="i" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z"/><path d="M10 9.5c1.4-1.2 2.6-1.2 4 0s2.6 1.2 4 0"/></svg>
+          </div>
+          <div>
+            <b data-i18n="appTitle">여행장부</b>
+            <span data-i18n="shareBadge">추천 리스트</span>
+          </div>
+        </div>
+        <button class="share-close" id="shareClose" data-i18n="shareEdit">닫기</button>
+      </div>
+
+      <div class="share-head">
+        <div class="crumb" id="shareCrumb"></div>
+        <h1 id="shareTitle"></h1>
+        <p id="shareComment"></p>
+        <div class="share-by" id="shareBy"></div>
+      </div>
+
+      <div class="share-map-wrap">
+        <div class="bali-map share-map" id="shareMap"></div>
+      </div>
+
+      <div class="share-list" id="shareList"></div>
+
+      <div class="share-actions hide" id="shareActions">
+        <button class="share-btn primary" id="copyShareLink">
+          <svg class="i" viewBox="0 0 24 24"><path d="M10 13.5a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1.2 1.2"/><path d="M14 10.5a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1.2-1.2"/></svg>
+          <span data-i18n="copyLink">공유 링크 복사</span>
+        </button>
+        <button class="share-btn" id="copyShareText">
+          <svg class="i" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5v-2A2 2 0 0 0 13.5 4.5h-9a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2"/></svg>
+          <span data-i18n="copyKakao">카톡용 텍스트</span>
+        </button>
+      </div>
+
+      <div class="share-foot" id="shareFoot">
+        <span data-i18n="shareFootNote">이 링크에는 지출·정산 정보가 담기지 않아요</span>
+      </div>
+    </section>
+
   </main>
 </div>
 
@@ -550,10 +802,7 @@
     </div>
     <div class="field">
       <span class="lb" data-i18n="fCurrency">통화</span>
-      <div class="seg wide" id="exCur">
-        <button data-v="IDR" class="on">IDR</button>
-        <button data-v="KRW">KRW</button>
-      </div>
+      <div class="seg wide" id="exCur"></div>
     </div>
     <div class="field">
       <span class="lb" data-i18n="fAmount">금액</span>
@@ -562,18 +811,11 @@
     </div>
     <div class="field">
       <span class="lb" data-i18n="fPayer">결제자</span>
-      <div class="seg wide" id="exPayer">
-        <button data-v="jena" class="on" data-i18n="jena">제나</button>
-        <button data-v="adam" data-i18n="adam">아담</button>
-      </div>
+      <div class="seg wide wrap" id="exPayer"></div>
     </div>
     <div class="field">
       <span class="lb" data-i18n="fSplit">분담</span>
-      <div class="seg wide" id="exSplit">
-        <button data-v="half" class="on" data-i18n="splitHalf">반반 50:50</button>
-        <button data-v="jena" data-i18n="jenaAll">제나 전액</button>
-        <button data-v="adam" data-i18n="adamAll">아담 전액</button>
-      </div>
+      <div class="seg wide wrap" id="exSplit"></div>
     </div>
     <div class="field">
       <span class="lb" data-i18n="fNote">메모 (선택)</span>
@@ -609,14 +851,12 @@
     </div>
     <div class="field">
       <span class="lb" data-i18n="fOwner">등록자</span>
-      <div class="seg wide" id="plOwner">
-        <button data-v="jena" class="on" data-i18n="jena">제나</button>
-        <button data-v="adam" data-i18n="adam">아담</button>
-      </div>
+      <div class="seg wide wrap" id="plOwner"></div>
     </div>
     <div class="field">
       <span class="lb" data-i18n="fMap">지도 링크 (선택)</span>
       <input id="plMap" type="url" data-ph="phMap">
+      <span class="conv hint" data-i18n="mapAutoHint">지도 링크에 좌표가 있으면 그 자리에, 없으면 고른 지역 근처에 핀이 꽂혀요</span>
     </div>
     <div class="field">
       <span class="lb" data-i18n="fNote">메모 (선택)</span>
@@ -639,7 +879,7 @@
       <button class="x" data-close aria-label="close">✕</button>
     </div>
     <div class="field">
-      <span class="lb" data-i18n="rateLabel">100 IDR 기준 원화</span>
+      <span class="lb" id="rateLabel">100 IDR 기준 원화</span>
       <input id="rateInput" type="number" inputmode="decimal" min="0.1" step="0.1">
       <span class="conv" data-i18n="rateHint">예: 8.8 → 100 IDR = 8.8원</span>
     </div>
@@ -650,19 +890,134 @@
   </div>
 </div>
 
+<!-- ================= SHEET: NEW TRIP ================= -->
+<div class="sheet-wrap" id="sheetTrip">
+  <div class="scrim" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <h3 data-i18n="newTrip">새 여행 추가</h3>
+      <button class="x" data-close aria-label="close">✕</button>
+    </div>
+    <div class="field">
+      <span class="lb" data-i18n="fTripTitle">여행 제목</span>
+      <input id="trTitle" type="text" data-ph="phTripTitle">
+    </div>
+    <div class="field">
+      <span class="lb" data-i18n="fPlace">나라 · 도시</span>
+      <input id="trCity" type="text" data-ph="phCity">
+    </div>
+    <div class="field">
+      <span class="lb" data-i18n="fPeriod">기간</span>
+      <div class="date-pair">
+        <input id="trStart" type="date">
+        <span>–</span>
+        <input id="trEnd" type="date">
+      </div>
+    </div>
+    <div class="field">
+      <span class="lb" data-i18n="fCompanion">동행</span>
+      <div class="seg wide wrap" id="trComp"></div>
+    </div>
+    <div class="field">
+      <span class="lb" data-i18n="fPeople">참여자 이름</span>
+      <input id="trPeople" type="text" data-ph="phPeople">
+      <span class="conv hint" data-i18n="peopleHint">쉼표로 구분해 주세요 (첫 번째가 나예요)</span>
+    </div>
+    <div class="field">
+      <span class="lb" data-i18n="fCurrency">현지 통화</span>
+      <select id="trCur"></select>
+    </div>
+    <div class="field">
+      <span class="lb" data-i18n="fRate">환율</span>
+      <input id="trRate" type="number" inputmode="decimal" min="0" step="0.1">
+      <span class="conv" id="trRateHint"></span>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-ghost" data-close data-i18n="cancel">취소</button>
+      <button class="btn-coral big" id="trSave" data-i18n="save">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= SHEET: SHARE PICK ================= -->
+<div class="sheet-wrap" id="sheetShare">
+  <div class="scrim" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <h3 data-i18n="shareRec">추천 공유</h3>
+      <button class="x" data-close aria-label="close">✕</button>
+    </div>
+    <p class="sheet-sub" data-i18n="shareSub">공유할 장소만 골라 주세요. 지출과 정산은 함께 나가지 않아요.</p>
+    <div class="pick-bar">
+      <button class="mini-btn" id="shareAll" data-i18n="selectAll">전체 선택</button>
+      <button class="mini-btn" id="shareNone" data-i18n="selectNone">전체 해제</button>
+      <span class="pick-count" id="pickCount"></span>
+    </div>
+    <div class="pick-list" id="sharePicks"></div>
+    <div class="field">
+      <span class="lb" data-i18n="shareComment">한줄 소개 (선택)</span>
+      <input id="shareNote" type="text" data-ph="phShareComment">
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-ghost" data-close data-i18n="cancel">취소</button>
+      <button class="btn-coral big" id="shareBuild" data-i18n="makeShare">추천 요약 만들기</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 (function(){
   'use strict';
 
   /* ---------------- constants ---------------- */
-  var STORE_KEY = 'bali-trip-ledger-v1';
-  var TRIP_START = '2027-07-29', TRIP_END = '2027-08-06';
-  var AREAS = ['울루와투','스미냑·짱구','우붓','누사페니다','자카르타'];
-  var AREA_EN = {'울루와투':'Uluwatu','스미냑·짱구':'Seminyak·Canggu','우붓':'Ubud','누사페니다':'Nusa Penida','자카르타':'Jakarta'};
+  var STORE_KEY = 'trip-ledger-v2';
+  var LEGACY_KEY = 'bali-trip-ledger-v1';
   var CATS = ['식당','비치클럽·바','카페','액티비티'];
   var CAT_EN = {'식당':'Food','비치클럽·바':'Beach club·Bar','카페':'Cafe','액티비티':'Activity'};
+  var AREA_EN = {
+    '울루와투':'Uluwatu','스미냑·짱구':'Seminyak·Canggu','우붓':'Ubud','누사페니다':'Nusa Penida','자카르타':'Jakarta',
+    '수쿰빗':'Sukhumvit','실롬·사톤':'Silom·Sathon','카오산':'Khaosan','아이콘시암':'ICONSIAM','차이나타운':'Chinatown',
+    '시부야':'Shibuya','신주쿠':'Shinjuku','아사쿠사':'Asakusa','긴자':'Ginza'
+  };
+  var AREA_CENTER = {
+    '울루와투':[-8.8149,115.0884],'스미냑·짱구':[-8.6805,115.1520],'우붓':[-8.5072,115.2625],
+    '누사페니다':[-8.7278,115.5444],'자카르타':[-6.1972,106.8280],
+    '수쿰빗':[13.7367,100.5600],'실롬·사톤':[13.7236,100.5340],'카오산':[13.7580,100.4970],
+    '아이콘시암':[13.7263,100.5105],'차이나타운':[13.7400,100.5100],
+    '시부야':[35.6595,139.7005],'신주쿠':[35.6938,139.7034],'아사쿠사':[35.7148,139.7967],'긴자':[35.6717,139.7650]
+  };
+  var CITY_CENTER = {
+    '발리':[-8.6500,115.2200],'bali':[-8.6500,115.2200],
+    '방콕':[13.7500,100.5018],'bangkok':[13.7500,100.5018],
+    '도쿄':[35.6800,139.7200],'tokyo':[35.6800,139.7200],
+    '오사카':[34.6937,135.5023],'osaka':[34.6937,135.5023],
+    '서울':[37.5665,126.9780],'seoul':[37.5665,126.9780],
+    '다낭':[16.0544,108.2022],'danang':[16.0544,108.2022],
+    '하노이':[21.0278,105.8342],'호치민':[10.7769,106.7009],
+    '치앙마이':[18.7883,98.9853],'푸켓':[7.8804,98.3923],
+    '싱가포르':[1.3521,103.8198],'singapore':[1.3521,103.8198],
+    '타이베이':[25.0330,121.5654],'홍콩':[22.3193,114.1694],
+    '세부':[10.3157,123.8854],'보라카이':[11.9674,121.9248],
+    '파리':[48.8566,2.3522],'런던':[51.5074,-0.1278],'뉴욕':[40.7128,-74.0060],
+    '괌':[13.4443,144.7937],'시드니':[-33.8688,151.2093],
+    '후쿠오카':[33.5904,130.4017],'오키나와':[26.2124,127.6809]
+  };
+  var CURRENCIES = [
+    {code:'IDR', rate:8.8}, {code:'THB', rate:3900}, {code:'JPY', rate:940},
+    {code:'KRW', rate:100}, {code:'USD', rate:138000}, {code:'EUR', rate:150000},
+    {code:'VND', rate:5.5}, {code:'SGD', rate:102000}, {code:'TWD', rate:4300}, {code:'PHP', rate:2400}
+  ];
+  var COLORS = [
+    {fg:'#0E5A46', bg:'#E8F1EC'},
+    {fg:'#BF5030', bg:'#FCEDE5'},
+    {fg:'#4256B4', bg:'#E9ECFA'},
+    {fg:'#7A4FA0', bg:'#F3EAFB'}
+  ];
   var WD_KO = ['일','월','화','수','목','금','토'];
   var WD_EN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
@@ -674,8 +1029,7 @@
     trash:'<svg class="i" viewBox="0 0 24 24"><path d="M4.5 7h15"/><path d="M9.5 7V5.2A1.7 1.7 0 0 1 11.2 3.5h1.6A1.7 1.7 0 0 1 14.5 5.2V7"/><path d="M6.5 7l.8 11.4a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9L17.5 7"/></svg>',
     check:'<svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     map:'<svg class="i" viewBox="0 0 24 24"><path d="M12 21s6.5-5.3 6.5-10.2A6.5 6.5 0 0 0 5.5 10.8C5.5 15.7 12 21 12 21Z"/><circle cx="12" cy="10.4" r="2.2"/></svg>',
-    user:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.4"/><path d="M5.5 20c0-3.3 2.9-5.4 6.5-5.4S18.5 16.7 18.5 20"/></svg>',
-    heart:'<svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-9.2A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.8C19 15.6 12 20 12 20Z"/></svg>'
+    user:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.4"/><path d="M5.5 20c0-3.3 2.9-5.4 6.5-5.4S18.5 16.7 18.5 20"/></svg>'
   };
   function catIcon(c){
     if(c==='식당') return ICON.fork;
@@ -687,90 +1041,144 @@
   /* ---------------- i18n ---------------- */
   var I18N = {
     ko:{
-      appTitle:'발리 여행장부', addExpense:'지출 추가', addPlace:'핫플 추가',
-      tabHome:'여행 홈', tabPlaces:'맛집·핫플', tabExpenses:'지출 내역', tabSettle:'커플 정산',
-      tripTitle:'발리 여름휴가', tripRoute:'자카르타 · 울루와투 · 스미냑 · 우붓',
-      tripDates:'2027.07.29 - 08.06', tripWho:'제나 & 아담 · 2명', tripNights:'8박 9일',
-      glance:'경비 한눈에 보기', rateNote:'100 IDR = {r}원', totalCost:'총 여행 경비',
-      totalSub:'전체 지출 {n}건',
-      jena:'제나', adam:'아담', jenaPaid:'제나 결제', adamPaid:'아담 결제',
-      payerSub:'{n}건 · {p}%',
+      appTitle:'여행장부', addTrip:'새 여행 추가', addExpense:'지출 추가',
+      hubCrumb:'TRIP LEDGER', hubTitle:'내 여행',
+      hubSub:'여행마다 장부와 핫플을 따로 모아요', hubFoot:'TRIP LEDGER · JENNA',
+      statAll:'전체 여행', statUpcoming:'예정', statPast:'다녀온', filterAll:'전체',
+      filterUpcoming:'예정', filterPast:'다녀온 여행',
+      emptyTrips:'아직 여행이 없어요. 새 여행을 추가해 보세요.',
+      expCount:'지출 {n}건', spotsCount:'핫플 {n}곳',
+      statusPast:'다녀온 여행', inTrip:'여행 중', dday:'D-{n}',
+      withAdam:'with 아담', withFriends:'with 친구', withFamily:'with 가족',
+      newTrip:'새 여행 추가', fTripTitle:'여행 제목', phTripTitle:'예: 발리 여름휴가',
+      fPlace:'나라 · 도시', phCity:'예: 태국 · 방콕', fPeriod:'기간', fCompanion:'동행',
+      fPeople:'참여자 이름', phPeople:'예: 제나, 지은',
+      peopleHint:'쉼표로 구분해 주세요 (첫 번째가 나예요)',
+      fCurrency:'현지 통화', fRate:'환율',
+      errTripTitle:'여행 제목을 입력해 주세요', errDates:'가는 날과 오는 날을 확인해 주세요',
+      errPeople:'참여자를 한 명 이상 입력해 주세요', tripAdded:'여행을 추가했어요',
+      backTrips:'전체 여행',
+      tabHome:'여행 홈', tabPlaces:'맛집·핫플', tabExpenses:'지출 내역', tabSettle:'정산',
+      glance:'경비 한눈에 보기', totalCost:'총 여행 경비', totalSub:'전체 지출 {n}건',
+      rateNote:'100 {c} = {r}원', whoLine:'{who} · {n}명', nights:'{n}박 {m}일',
+      paidBy:'{n} 결제', payerSub:'{n}건 · {p}%',
       dailySpend:'일자별 지출', showAll:'전체 보기', dateHint:'날짜를 누르면 그날 쓴 돈만 볼 수 있어요',
-      spotsTitle:'우리의 핫플 요약', seeAll:'전체 보기', jenaPick:'제나 PICK', adamPick:'아담 PICK',
-      spotsUnit:'{n}곳', recentAdd:'최근 추가', noSpots:'아직 등록한 곳이 없어요',
-      crumbTrip:'발리 여름휴가', placesTitle:'맛집·핫플',
-      placesSub:'가고 싶은 곳을 모아두고, 다녀오면 체크해요',
+      spotsTitle:'우리의 핫플 요약', seeAll:'전체 보기', spotsUnit:'{n}곳',
+      recentAdd:'최근 추가', noSpots:'아직 등록한 곳이 없어요',
+      placesTitle:'맛집·핫플', placesSub:'가고 싶은 곳을 모아두고, 다녀오면 체크해요',
+      addPlace:'핫플 추가', addPlaceTitle:'핫플 추가',
+      shareRec:'추천 공유', shareSub:'공유할 장소만 골라 주세요. 지출과 정산은 함께 나가지 않아요.',
+      selectAll:'전체 선택', selectNone:'전체 해제', pickCount:'{n}곳 선택',
+      shareComment:'한줄 소개 (선택)', phShareComment:'예: 제나가 고른 발리 핫플, 이 순서로 가요',
+      makeShare:'추천 요약 만들기', errPick:'공유할 장소를 하나 이상 골라 주세요',
+      errShareEmpty:'공유할 핫플이 아직 없어요',
+      shareBadge:'추천 리스트', shareEdit:'닫기',
+      copyLink:'공유 링크 복사', copyKakao:'카톡용 텍스트',
+      copiedLink:'공유 링크를 복사했어요', copiedText:'카톡용 텍스트를 복사했어요',
+      shareFootNote:'이 링크에는 지출·정산 정보가 담기지 않아요',
+      shareCount:'추천 스팟 {n}곳 · 읽기 전용', shareCardLink:'Google Maps로 열기',
+      shareBroken:'링크를 열 수 없어요', shareBrokenSub:'공유 링크가 잘렸거나 형식이 달라졌어요. 보낸 사람에게 다시 받아 주세요.',
       expensesTitle:'지출 내역', expensesSub:'결제자와 분담 방식을 함께 적어두면 정산이 쉬워져요',
-      expSum:'총 {n}건 · 장부 합계', expSumTotal:'{v}',
-      settleTitle:'커플 정산', toSettle:'정산할 금액',
-      sentAdam:'아담이 제나에게 보내요', sentJena:'제나가 아담에게 보내요', even:'정산할 금액이 없어요',
+      expSum:'총 {n}건 · 장부 합계',
+      settleTitle:'정산', toSettle:'정산할 금액', settled:'정산할 금액이 없어요',
+      transfer:'{from} → {to} · {amt}',
       thName:'이름', thPaid:'결제 금액', thOwed:'부담 금액',
       copySettle:'정산 내용 복사', copied:'정산 내용을 복사했어요',
-      settleCount:'전체 {n}건 · 환율 100 IDR = {r}원',
-      basisTitle:'분담 기준',
-      basis1:'기본은 반반(50:50)이에요. 필요하면 지출마다 한 사람 전액 부담으로 바꿀 수 있어요.',
+      copyFail:'복사하지 못했어요. 직접 선택해 주세요',
+      settleCount:'전체 {n}건 · 환율 100 {c} = {r}원', basisTitle:'분담 기준',
+      basis1:'기본은 참여자 수만큼 똑같이 나눠요. 필요하면 지출마다 한 사람 전액 부담으로 바꿀 수 있어요.',
       basis2:'인천↔자카르타 비즈니스는 델타 160,000 마일로 발권해서, 실제 결제된 87,400원만 장부에 잡혀 있어요.',
-      basis3:'IDR 지출은 100 IDR = {r}원으로 환산했어요. 위의 환율 버튼을 눌러 바꿀 수 있어요.',
-      addExpenseTitle:'지출 추가', addPlaceTitle:'핫플 추가',
-      fDate:'날짜', fTitle:'항목', fCurrency:'통화', fAmount:'금액', fPayer:'결제자',
-      fSplit:'분담', fNote:'메모 (선택)', fName:'장소명', fArea:'지역', fCat:'카테고리',
-      fOwner:'등록자', fMap:'지도 링크 (선택)',
-      cancel:'취소', save:'저장', splitHalf:'반반 50:50', jenaAll:'제나 전액', adamAll:'아담 전액',
+      basis3:'현지 통화 지출은 100 {c} = {r}원으로 환산했어요. 위의 환율 버튼을 눌러 바꿀 수 있어요.',
+      fDate:'날짜', fTitle:'항목', fAmount:'금액', fPayer:'결제자', fSplit:'분담', fNote:'메모 (선택)',
+      fName:'장소명', fArea:'지역', fCat:'카테고리', fOwner:'등록자', fMap:'지도 링크 (선택)',
+      cancel:'취소', save:'저장', splitHalf:'반반 50:50', splitEven:'{n}명 똑같이', payAll:'{name} 전액',
       phExpense:'예: 스미냑 비치클럽 디너', phNote:'예: 선베드 2개, 50:50 정산',
       phPlace:'예: Single Fin Bali', phMap:'https://maps.google.com/...', phMemo:'한 줄 메모',
-      filterAll:'전체', visited:'방문 완료', visitedDone:'다녀옴', mapLink:'지도', delConfirm:'삭제할까요?',
+      visited:'방문 완료', visitedDone:'다녀옴', mapLink:'지도', delConfirm:'삭제할까요?',
       emptyPlaces:'아직 등록한 곳이 없어요. 가고 싶은 곳을 추가해보세요.',
       emptyExpenses:'아직 지출이 없어요. 첫 지출을 추가해보세요.',
-      toastExpAdded:'지출을 추가했어요', toastExpDel:'지출을 삭제했어요', toastPlAdded:'핫플을 추가했어요',
-      toastPlDel:'핫플을 삭제했어요', toastSaved:'저장했어요', undo:'실행 취소',
+      toastExpAdded:'지출을 추가했어요', toastExpDel:'지출을 삭제했어요',
+      toastPlAdded:'핫플을 추가했어요', toastPlDel:'핫플을 삭제했어요', undo:'실행 취소',
       errTitle:'항목 이름을 입력해 주세요', errAmount:'금액을 0보다 크게 입력해 주세요',
-      errName:'장소명을 입력해 주세요', rateTitle:'환율 설정', rateLabel:'100 IDR 기준 원화',
+      errName:'장소명을 입력해 주세요',
+      rateTitle:'환율 설정', rateLabel:'100 {c} 기준 원화',
       rateHint:'예: 8.8 → 100 IDR = 8.8원', rateSaved:'환율을 바꿨어요',
-      convIDR:'≈ {v} IDR', convKRW:'≈ {v}원', copyFail:'복사하지 못했어요. 직접 선택해 주세요',
-      basisNote:'정산은 원화 기준으로 계산돼요'
+      convLocal:'≈ {v} {c}', convKRW:'≈ {v}원',
+      viewList:'리스트', viewMap:'지도', mapTip:'핀을 누르면 장소 정보가 아래에 보여요',
+      mapOpen:'Google Maps로 열기', mapEmpty:'이 조건에 맞는 핀이 없어요',
+      mapFail:'지도를 불러오지 못했어요. 연결을 확인해 주세요',
+      mapAutoHint:'지도 링크에 좌표가 있으면 그 자리에, 없으면 고른 지역 근처에 핀이 꽂혀요',
+      mapNoCoords:'좌표가 없는 {n}곳은 지도에 못 올렸어요. 지도 링크를 넣어 주세요'
     },
     en:{
-      appTitle:'Bali Ledger', addExpense:'Add expense', addPlace:'Add spot',
+      appTitle:'Trip Ledger', addTrip:'New trip', addExpense:'Add expense',
+      hubCrumb:'TRIP LEDGER', hubTitle:'My trips',
+      hubSub:'A ledger and spot list for every trip', hubFoot:'TRIP LEDGER · JENNA',
+      statAll:'Trips', statUpcoming:'Upcoming', statPast:'Done', filterAll:'All',
+      filterUpcoming:'Upcoming', filterPast:'Past trips',
+      emptyTrips:'No trips yet. Add your first one.',
+      expCount:'{n} expenses', spotsCount:'{n} spots',
+      statusPast:'Past trip', inTrip:'On the trip', dday:'D-{n}',
+      withAdam:'with Adam', withFriends:'with friends', withFamily:'with family',
+      newTrip:'New trip', fTripTitle:'Trip title', phTripTitle:'e.g. Bali Summer Trip',
+      fPlace:'Country · city', phCity:'e.g. Thailand · Bangkok', fPeriod:'Dates', fCompanion:'With',
+      fPeople:'Who is coming', phPeople:'e.g. Jenna, Jieun',
+      peopleHint:'Separate names with commas (the first one is you)',
+      fCurrency:'Local currency', fRate:'Exchange rate',
+      errTripTitle:'Please enter a trip title', errDates:'Please check the travel dates',
+      errPeople:'Please enter at least one name', tripAdded:'Trip added',
+      backTrips:'All trips',
       tabHome:'Trip home', tabPlaces:'Spots', tabExpenses:'Expenses', tabSettle:'Settle up',
-      tripTitle:'Bali Summer Trip', tripRoute:'Jakarta · Uluwatu · Seminyak · Ubud',
-      tripDates:'2027.07.29 - 08.06', tripWho:'Jenna & Adam · 2', tripNights:'8 nights, 9 days',
-      glance:'Trip costs', rateNote:'100 IDR = {r} KRW', totalCost:'Total trip cost',
-      totalSub:'{n} expenses',
-      jena:'Jenna', adam:'Adam', jenaPaid:'Paid by Jenna', adamPaid:'Paid by Adam',
-      payerSub:'{n} items · {p}%',
+      glance:'Trip costs', totalCost:'Total trip cost', totalSub:'{n} expenses',
+      rateNote:'100 {c} = {r} KRW', whoLine:'{who} · {n}', nights:'{n} nights, {m} days',
+      paidBy:'Paid by {n}', payerSub:'{n} items · {p}%',
       dailySpend:'Daily spending', showAll:'Show all', dateHint:'Tap a date to see just that day',
-      spotsTitle:'Our spots', seeAll:'See all', jenaPick:"Jenna's PICK", adamPick:"Adam's PICK",
-      spotsUnit:'{n}', recentAdd:'Recently added', noSpots:'No spots saved yet',
-      crumbTrip:'Bali Summer Trip', placesTitle:'Food & spots',
-      placesSub:'Save the places we want to go, then tick them off',
+      spotsTitle:'Our spots', seeAll:'See all', spotsUnit:'{n}',
+      recentAdd:'Recently added', noSpots:'No spots saved yet',
+      placesTitle:'Food & spots', placesSub:'Save the places we want to go, then tick them off',
+      addPlace:'Add spot', addPlaceTitle:'Add spot',
+      shareRec:'Share picks', shareSub:'Pick only the places to share. Expenses and settle-up never leave this device.',
+      selectAll:'Select all', selectNone:'Clear', pickCount:'{n} selected',
+      shareComment:'One-line intro (optional)', phShareComment:'e.g. Jenna\'s Bali picks, in this order',
+      makeShare:'Build the list', errPick:'Pick at least one place to share',
+      errShareEmpty:'No spots to share yet',
+      shareBadge:'RECOMMENDATIONS', shareEdit:'Close',
+      copyLink:'Copy share link', copyKakao:'Copy for KakaoTalk',
+      copiedLink:'Share link copied', copiedText:'KakaoTalk text copied',
+      shareFootNote:'This link carries no expenses or settle-up details',
+      shareCount:'{n} recommended spots · read only', shareCardLink:'Open in Google Maps',
+      shareBroken:'This link cannot be opened', shareBrokenSub:'The link may be cut short or in an older format. Ask the sender for a fresh one.',
       expensesTitle:'Expenses', expensesSub:'Add who paid and how to split — settle-up does the maths',
-      expSum:'{n} items · total', expSumTotal:'{v}',
-      settleTitle:'Settle up', toSettle:'Amount to settle',
-      sentAdam:'Adam sends Jenna', sentJena:'Jenna sends Adam', even:'All settled up',
+      expSum:'{n} items · total',
+      settleTitle:'Settle up', toSettle:'Amount to settle', settled:'All settled up',
+      transfer:'{from} → {to} · {amt}',
       thName:'Name', thPaid:'Paid', thOwed:'Owed',
       copySettle:'Copy summary', copied:'Summary copied',
-      settleCount:'{n} items · 100 IDR = {r} KRW',
-      basisTitle:'How we split',
-      basis1:'Everything is 50:50 by default. Each expense can be set to one person paying it all.',
+      copyFail:'Could not copy. Please select manually',
+      settleCount:'{n} items · 100 {c} = {r} KRW', basisTitle:'How we split',
+      basis1:'Everything is split evenly by default. Each expense can be set to one person paying it all.',
       basis2:'The Incheon–Jakarta business flights were booked with 160,000 Delta miles, so only the 87,400 KRW actually paid sits in the ledger.',
-      basis3:'Indonesian rupiah is converted at 100 IDR = {r} KRW. Tap the rate button above to change it.',
-      addExpenseTitle:'Add expense', addPlaceTitle:'Add spot',
-      fDate:'Date', fTitle:'Item', fCurrency:'Currency', fAmount:'Amount', fPayer:'Paid by',
-      fSplit:'Split', fNote:'Note (optional)', fName:'Place name', fArea:'Area', fCat:'Category',
-      fOwner:'Added by', fMap:'Map link (optional)',
-      cancel:'Cancel', save:'Save', splitHalf:'50:50', jenaAll:'Jenna all', adamAll:'Adam all',
+      basis3:'Local spending is converted at 100 {c} = {r} KRW. Tap the rate button above to change it.',
+      fDate:'Date', fTitle:'Item', fAmount:'Amount', fPayer:'Paid by', fSplit:'Split', fNote:'Note (optional)',
+      fName:'Place name', fArea:'Area', fCat:'Category', fOwner:'Added by', fMap:'Map link (optional)',
+      cancel:'Cancel', save:'Save', splitHalf:'50:50', splitEven:'Split {n} ways', payAll:'{name} all',
       phExpense:'e.g. Seminyak beach club dinner', phNote:'e.g. 2 daybeds, split 50:50',
       phPlace:'e.g. Single Fin Bali', phMap:'https://maps.google.com/...', phMemo:'One-line note',
-      filterAll:'All', visited:'Visited', visitedDone:'Visited', mapLink:'Map', delConfirm:'Delete?',
+      visited:'Visited', visitedDone:'Visited', mapLink:'Map', delConfirm:'Delete?',
       emptyPlaces:'No spots yet. Add the first place we want to go.',
       emptyExpenses:'No expenses yet. Add the first one.',
-      toastExpAdded:'Expense added', toastExpDel:'Expense deleted', toastPlAdded:'Spot added',
-      toastPlDel:'Spot deleted', toastSaved:'Saved', undo:'Undo',
+      toastExpAdded:'Expense added', toastExpDel:'Expense deleted',
+      toastPlAdded:'Spot added', toastPlDel:'Spot deleted', undo:'Undo',
       errTitle:'Please enter a name', errAmount:'Please enter an amount above 0',
-      errName:'Please enter a place name', rateTitle:'Exchange rate', rateLabel:'KRW per 100 IDR',
+      errName:'Please enter a place name',
+      rateTitle:'Exchange rate', rateLabel:'KRW per 100 {c}',
       rateHint:'e.g. 8.8 → 100 IDR = 8.8 KRW', rateSaved:'Rate updated',
-      convIDR:'≈ {v} IDR', convKRW:'≈ {v} KRW', copyFail:'Could not copy. Please select manually',
-      basisNote:'Settlement is calculated in KRW'
+      convLocal:'≈ {v} {c}', convKRW:'≈ {v} KRW',
+      viewList:'List', viewMap:'Map', mapTip:'Tap a pin to see the spot below',
+      mapOpen:'Open in Google Maps', mapEmpty:'No pins match these filters',
+      mapFail:'Could not load the map. Check your connection',
+      mapAutoHint:'With coordinates in the link the pin lands there; otherwise it drops near the area you picked',
+      mapNoCoords:'{n} spot(s) have no coordinates and are not on the map. Add a map link.'
     }
   };
 
@@ -791,156 +1199,407 @@
   var nf = function(n){ return Math.round(n||0).toLocaleString('en-US'); };
   function pad(n){ return (n<10?'0':'')+n; }
   function keyOf(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
-  function parseKey(k){ var p = k.split('-'); return new Date(+p[0], +p[1]-1, +p[2]); }
-  function tripDates(){
-    var out = [], d = parseKey(TRIP_START), end = parseKey(TRIP_END);
-    while(d <= end){ out.push(new Date(d.getTime())); d.setDate(d.getDate()+1); }
+  function parseKey(k){ var p = String(k).split('-'); return new Date(+p[0], +p[1]-1, +p[2]); }
+  function todayKey(){ return keyOf(new Date()); }
+  function addDays(k, n){ var d = parseKey(k); d.setDate(d.getDate()+n); return keyOf(d); }
+  function diffDays(a, b){ return Math.round((parseKey(a)-parseKey(b))/86400000); }
+  function dnum(k){ return String(k).replace(/-/g,'.'); }
+  function fmtRange(s, e){ return dnum(s)+' - '+String(e).slice(5).replace('-','.'); }
+  function nightsLabel(trip){
+    var n = diffDays(trip.end, trip.start);
+    return t('nights', {n:n, m:n+1});
+  }
+  function weekdayOfKey(k){ return state.lang==='ko' ? WD_KO[parseKey(k).getDay()] : WD_EN[parseKey(k).getDay()]; }
+  function md(k){ var p = String(k).split('-'); return p[1]+'.'+p[2]; }
+  function tripDates(trip){
+    var out = [], d = parseKey(trip.start), end = parseKey(trip.end), guard = 0;
+    while(d <= end && guard < 400){ out.push(keyOf(d)); d.setDate(d.getDate()+1); guard++; }
+    if(!out.length) out.push(trip.start);
     return out;
   }
-  function md(k){ var p = k.split('-'); return p[1]+'.'+p[2]; }
-  function weekday(d){ return state.lang==='ko' ? WD_KO[d.getDay()] : WD_EN[d.getDay()]; }
-  function weekdayOfKey(k){ return weekday(parseKey(k)); }
   function areaName(a){ return state.lang==='ko' ? a : (AREA_EN[a]||a); }
   function catName(c){ return state.lang==='ko' ? c : (CAT_EN[c]||c); }
-  function whoName(w){ return w==='jena' ? t('jena') : t('adam'); }
+  function fmtRate(v){ return v >= Math.round(v) && v >= 100 ? nf(v) : String(v); }
 
-  /* money */
-  function krwOf(e){ return e.cur==='KRW' ? e.amount : Math.round(e.amount/100*state.rate); }
-  function idrOf(e){ return e.cur==='IDR' ? e.amount : Math.round(e.amount/state.rate*100); }
-  function sharesOf(e){
-    var k = krwOf(e);
-    if(e.split==='jena') return {jena:k, adam:0};
-    if(e.split==='adam') return {jena:0, adam:k};
-    var half = Math.round(k/2); return {jena:half, adam:k-half};
+  function curTrip(){
+    for(var i=0;i<state.trips.length;i++){ if(state.trips[i].id===state.currentTripId) return state.trips[i]; }
+    return null;
   }
+  function personById(id, trip){
+    trip = trip||curTrip();
+    if(!trip) return null;
+    for(var i=0;i<trip.people.length;i++){ if(trip.people[i].id===id) return trip.people[i]; }
+    return null;
+  }
+  function pName(p){ if(!p) return ''; return state.lang==='en' ? (p.nameEn||p.name||'') : (p.name||p.nameEn||''); }
+  function whoName(id, trip){ return pName(personById(id, trip)) || '—'; }
+  function pCls(p){ return 'w'+((p && typeof p.ci==='number' ? p.ci : 0) % 4); }
+  function pickLabel(p){ return state.lang==='ko' ? (pName(p)+' PICK') : (pName(p)+"'s PICK"); }
+  function peopleLine(trip){ return trip.people.map(pName).join(' & '); }
+  function tripTitle(trip){ return state.lang==='en' ? (trip.titleEn||trip.title) : (trip.title||trip.titleEn||''); }
+  function tripRoute(trip){ return state.lang==='en' ? (trip.routeEn||trip.route||'') : (trip.route||trip.routeEn||''); }
+  function countryName(trip){ return state.lang==='en' ? (trip.countryEn||trip.country||'') : (trip.country||trip.countryEn||''); }
+  function cityName(trip){ return state.lang==='en' ? (trip.cityEn||trip.city||'') : (trip.city||trip.cityEn||''); }
+  function companionLabel(trip){
+    if(trip.companion==='adam') return t('withAdam');
+    if(trip.companion==='family') return t('withFamily');
+    return t('withFriends');
+  }
+  function isUpcoming(trip){ return String(trip.end) >= todayKey(); }
+  function ddayLabel(trip){
+    if(!isUpcoming(trip)) return t('statusPast');
+    var tk = todayKey();
+    if(trip.start <= tk && trip.end >= tk) return t('inTrip');
+    var n = diffDays(trip.start, tk);
+    return n > 0 ? t('dday',{n:n}) : t('inTrip');
+  }
+  function tripTheme(trip){
+    var s = String((trip.city||'')+' '+(trip.country||'')+' '+(trip.title||'')+' '+(trip.cityEn||'')+' '+(trip.titleEn||''));
+    if(/발리|bali/i.test(s)) return 't-bali';
+    if(/방콕|bangkok|태국|thai/i.test(s)) return 't-bangkok';
+    if(/도쿄|tokyo|일본|japan/i.test(s)) return 't-tokyo';
+    return 't-default';
+  }
+
+  /* money — rate is KRW per 100 units of the trip currency */
+  function krwOf(e, trip){ trip = trip||curTrip(); if(!trip) return 0; return e.cur==='KRW' ? e.amount : Math.round(e.amount/100*trip.rate); }
+  function localOf(e, trip){ trip = trip||curTrip(); if(!trip) return 0; return e.cur===trip.currency ? e.amount : Math.round(e.amount/trip.rate*100); }
   function unitLabel(){ return state.lang==='ko' ? '원' : 'KRW'; }
-  /* main money value (obeys the KRW/IDR toggle) */
-  function moneyMain(krw){
-    if(state.currency==='IDR') return nf(krw/state.rate*100);
-    return nf(krw);
-  }
-  function mainUnit(){ return state.currency==='IDR' ? 'IDR' : unitLabel(); }
+  function mainUnit(){ var trip = curTrip(); return state.currency==='CUR' && trip ? trip.currency : unitLabel(); }
+  function moneyMain(krw){ var trip = curTrip(); if(!trip) return nf(krw); return state.currency==='CUR' ? nf(krw/trip.rate*100) : nf(krw); }
   function moneyKRW(krw){ return nf(krw)+(state.lang==='ko' ? unitLabel() : ' '+unitLabel()); }
+  function moneyLocal(v, cur){ return nf(v)+(state.lang==='ko' ? '' : ' ')+cur; }
   function amtHtml(krw){
-    var v = state.currency==='IDR' ? krw/state.rate*100 : krw;
+    var trip = curTrip();
+    var v = (state.currency==='CUR' && trip) ? krw/trip.rate*100 : krw;
     return nf(v)+'<span class="u">'+esc(mainUnit())+'</span>';
   }
-  function moneyIDR(idr){ return nf(idr)+' IDR'; }
-
-  /* ---------------- seed ---------------- */
-  function seedExpenses(){
-    return [
-      {id:'e1', date:'2027-07-29', title:'인천↔자카르타 가루다 비즈니스 2인',
-       titleEn:'Incheon–Jakarta · Garuda business, 2 pax',
-       cur:'KRW', amount:87400, payer:'jena', split:'half',
-       note:'JDPX52 · 델타 160,000 마일 사용, 50:50 정산',
-       noteEn:'JDPX52 · booked with 160,000 Delta miles, split 50:50'},
-      {id:'e2', date:'2027-07-29', title:'자카르타 공항 픽업 · 호텔 체크인',
-       titleEn:'Jakarta airport pickup & hotel check-in',
-       cur:'IDR', amount:350000, payer:'adam', split:'half',
-       note:'기사 미팅 공항 2번 게이트', noteEn:'Driver meets us at Terminal 2 gate'},
-      {id:'e3', date:'2027-07-30', title:'자카르타→발리 가루다 2인',
-       titleEn:'Jakarta–Bali · Garuda, 2 pax',
-       cur:'IDR', amount:2600000, payer:'adam', split:'half',
-       note:'짐 2개 위탁 포함', noteEn:'Includes 2 checked bags'},
-      {id:'e4', date:'2027-07-31', title:'울루와투 Single Fin 선셋 디너',
-       titleEn:'Uluwatu · Single Fin sunset dinner',
-       cur:'IDR', amount:1450000, payer:'jena', split:'half',
-       note:'선셋 30분 전 도착', noteEn:'Arrive 30 min before sunset'},
-      {id:'e5', date:'2027-08-01', title:'우붓 풀빌라 2박',
-       titleEn:'Ubud pool villa · 2 nights',
-       cur:'IDR', amount:4800000, payer:'adam', split:'half',
-       note:'조식 포함, 08.01~08.03', noteEn:'Breakfast included, 1–3 Aug'},
-      {id:'e6', date:'2027-08-02', title:'아메드 스노클링 투어 2인',
-       titleEn:'Amed snorkelling tour, 2 pax',
-       cur:'IDR', amount:1200000, payer:'adam', split:'adam',
-       note:'아담이 예약 · 만타 포인트 포함', noteEn:'Booked by Adam · includes Manta Point'},
-      {id:'e7', date:'2027-08-03', title:'스미냑 Potato Head 비치클럽',
-       titleEn:'Seminyak · Potato Head beach club',
-       cur:'IDR', amount:1850000, payer:'jena', split:'half',
-       note:'선베드 2개 + 디너', noteEn:'2 daybeds + dinner'},
-      {id:'e8', date:'2027-08-05', title:'스미냑 발리안 마사지 2인',
-       titleEn:'Seminyak · Balinese massage, 2 pax',
-       cur:'IDR', amount:900000, payer:'adam', split:'half',
-       note:'90분 코스', noteEn:'90-minute session'},
-      {id:'e9', date:'2027-08-06', title:'공항 리무진 · 기념품',
-       titleEn:'Airport transfer & souvenirs',
-       cur:'IDR', amount:1100000, payer:'adam', split:'half',
-       note:'출국 3시간 전 출발', noteEn:'Leave 3 hours before the flight'}
-    ];
+  function sharesOf(e, trip){
+    trip = trip||curTrip();
+    var k = krwOf(e, trip), out = {};
+    trip.people.forEach(function(p){ out[p.id] = 0; });
+    if(e.split!=='half' && e.split!=='even'){
+      if(out[e.split]!==undefined) out[e.split] = k;
+      else out[trip.people[0].id] = k;
+      return out;
+    }
+    var n = trip.people.length, part = Math.floor(k/n), acc = 0;
+    trip.people.forEach(function(p,i){
+      var v = (i===n-1) ? k-acc : part;
+      out[p.id] = v; acc += v;
+    });
+    return out;
   }
-  function seedPlaces(){
-    return [
-      {id:'p1', name:'Single Fin Bali', area:'울루와투', cat:'비치클럽·바', owner:'jena', visited:false,
-       memo:'선셋 30분 전 도착하면 절벽 자리 잡기 좋아요',
-       memoEn:'Get there 30 min before sunset for the cliff seats',
-       map:'https://maps.google.com/?q=Single+Fin+Bali'},
-      {id:'p2', name:'Ulu Cliffhouse', area:'울루와투', cat:'비치클럽·바', owner:'adam', visited:false,
-       memo:'인피니티 풀에서 보는 일몰, DJ 선셋 세트',
-       memoEn:'Infinity pool sunset with the DJ set',
-       map:'https://maps.google.com/?q=Ulu+Cliffhouse'},
-      {id:'p3', name:'Motel Mexicola', area:'스미냑·짱구', cat:'식당', owner:'jena', visited:false,
-       memo:'네온 멕시칸, 타코랑 마가리타 필수',
-       memoEn:'Neon-lit Mexican; tacos and margaritas are a must',
-       map:'https://maps.google.com/?q=Motel+Mexicola'},
-      {id:'p4', name:'Potato Head Beach Club', area:'스미냑·짱구', cat:'비치클럽·바', owner:'adam', visited:false,
-       memo:'선베드 예약하고 하루 종일 느긋하게',
-       memoEn:'Book a daybed and stay all day',
-       map:'https://maps.google.com/?q=Potato+Head+Beach+Club'},
-      {id:'p5', name:'Clear Cafe', area:'우붓', cat:'카페', owner:'jena', visited:false,
-       memo:'정글 뷰 브런치, 우붓 도착 첫날 아침',
-       memoEn:'Jungle-view brunch on our first Ubud morning',
-       map:'https://maps.google.com/?q=Clear+Cafe+Ubud'},
-      {id:'p6', name:'Manta Point', area:'누사페니다', cat:'액티비티', owner:'adam', visited:false,
-       memo:'만타 가오리 스노클링, 배멀미 약 챙기기',
-       memoEn:'Snorkel with manta rays; bring motion-sickness pills',
-       map:'https://maps.google.com/?q=Manta+Point+Nusa+Penida'},
-      {id:'p7', name:'Kaum Jakarta', area:'자카르타', cat:'식당', owner:'jena', visited:false,
-       memo:'자카르타 경유 때 들르는 인도네시아 정찬',
-       memoEn:'Indonesian feast during the Jakarta layover',
-       map:'https://maps.google.com/?q=Kaum+Jakarta'}
-    ];
+  function totals(trip){
+    trip = trip||curTrip();
+    var paid = {}, owed = {}, total = 0;
+    trip.people.forEach(function(p){ paid[p.id]=0; owed[p.id]=0; });
+    trip.expenses.forEach(function(e){
+      var k = krwOf(e, trip); total += k;
+      if(paid[e.payer]!==undefined) paid[e.payer] += k;
+      var s = sharesOf(e, trip);
+      Object.keys(s).forEach(function(id){ owed[id] = (owed[id]||0) + s[id]; });
+    });
+    return {total:total, paid:paid, owed:owed};
+  }
+  /* smallest set of transfers that clears every balance */
+  function transfers(trip, T){
+    T = T || totals(trip);
+    var rows = trip.people.map(function(p){
+      return {id:p.id, bal:(T.paid[p.id]||0)-(T.owed[p.id]||0)};
+    });
+    var creditors = rows.filter(function(r){ return r.bal > 1; }).sort(function(a,b){ return b.bal-a.bal; });
+    var debtors = rows.filter(function(r){ return r.bal < -1; }).sort(function(a,b){ return a.bal-b.bal; });
+    var out = [], i = 0, j = 0, guard = 0;
+    while(i < creditors.length && j < debtors.length && guard < 50){
+      var amt = Math.min(creditors[i].bal, -debtors[j].bal);
+      if(amt > 1){
+        out.push({from:debtors[j].id, to:creditors[i].id, amount:Math.round(amt)});
+        creditors[i].bal -= amt; debtors[j].bal += amt;
+      }
+      if(creditors[i].bal <= 1) i++;
+      if(debtors[j].bal >= -1) j++;
+      guard++;
+    }
+    return out;
   }
 
-  /* ---------------- state ---------------- */
+  /* ---------------- coordinates ---------------- */
+  function hasCoord(p){
+    var la = parseFloat(p && p.lat), ln = parseFloat(p && p.lng);
+    return isFinite(la) && isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180 && !(la===0 && ln===0);
+  }
+  function round6(v){ return Math.round(v*1e6)/1e6; }
+  function cityCenter(city){
+    if(!city) return null;
+    var key = String(city).toLowerCase().trim();
+    if(CITY_CENTER[key]) return CITY_CENTER[key];
+    var keys = Object.keys(CITY_CENTER);
+    for(var i=0;i<keys.length;i++){
+      if(key.indexOf(keys[i]) >= 0 || keys[i].indexOf(key) >= 0) return CITY_CENTER[keys[i]];
+    }
+    return null;
+  }
+  function tripCenter(trip){
+    if(trip.center && trip.center.length===2 && isFinite(trip.center[0])) return trip.center;
+    var c = cityCenter(trip.city) || cityCenter(trip.cityEn) || cityCenter((trip.country||'')+' '+(trip.city||''));
+    return c || null;
+  }
+  function autoCoord(p, trip){
+    var base = AREA_CENTER[p.area] || tripCenter(trip);
+    if(!base) return null;
+    var same = trip.places.filter(function(x){ return x.area===p.area; });
+    var i = same.indexOf(p);
+    if(i < 0) i = same.length;
+    var ang = (i % 8) / 8 * Math.PI * 2;
+    var r = 0.0042 * (1 + Math.floor(i/8));
+    return [base[0] + Math.sin(ang)*r*0.72, base[1] + Math.cos(ang)*r];
+  }
+  function placeCoords(p, trip){
+    trip = trip || curTrip();
+    if(hasCoord(p)) return [parseFloat(p.lat), parseFloat(p.lng)];
+    return p ? autoCoord(p, trip) : null;
+  }
+  function parseLatLng(url){
+    if(!url) return null;
+    var s = String(url);
+    var m = s.match(/@(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)/)
+         || s.match(/!3d(-?\d{1,3}\.\d+)!4d(-?\d{1,3}\.\d+)/)
+         || s.match(/[?&](?:q|query|ll|center|destination)=(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)/);
+    if(!m) return null;
+    var la = parseFloat(m[1]), ln = parseFloat(m[2]);
+    if(!isFinite(la) || !isFinite(ln)) return null;
+    if(Math.abs(la) > 90 || Math.abs(ln) > 180) return null;
+    if(la === 0 && ln === 0) return null;
+    return [la, ln];
+  }
+  function memoOf(p){ return state.lang==='en' && p.memoEn ? p.memoEn : (p.memo || ''); }
+  function titleOf(e){ return state.lang==='en' && e.titleEn ? e.titleEn : e.title; }
+  function noteOf(e){ return state.lang==='en' && e.noteEn ? e.noteEn : e.note; }
+
+  /* ---------------- seed data ---------------- */
+  function seedTrips(){
+    return [
+      {
+        id:'t_bali', title:'발리 여름휴가', titleEn:'Bali Summer Trip',
+        country:'인도네시아', countryEn:'Indonesia', city:'발리', cityEn:'Bali',
+        route:'자카르타 · 울루와투 · 스미냑 · 우붓', routeEn:'Jakarta · Uluwatu · Seminyak · Ubud',
+        start:'2027-07-29', end:'2027-08-06', companion:'adam',
+        people:[{id:'jena', name:'제나', nameEn:'Jenna', ci:0},{id:'adam', name:'아담', nameEn:'Adam', ci:1}],
+        currency:'IDR', rate:8.8,
+        areas:['울루와투','스미냑·짱구','우붓','누사페니다','자카르타'],
+        expenses:[
+          {id:'e1', date:'2027-07-29', title:'인천↔자카르타 가루다 비즈니스 2인',
+           titleEn:'Incheon–Jakarta · Garuda business, 2 pax',
+           cur:'KRW', amount:87400, payer:'jena', split:'half',
+           note:'JDPX52 · 델타 160,000 마일 사용, 50:50 정산',
+           noteEn:'JDPX52 · booked with 160,000 Delta miles, split 50:50'},
+          {id:'e2', date:'2027-07-29', title:'자카르타 공항 픽업 · 호텔 체크인',
+           titleEn:'Jakarta airport pickup & hotel check-in',
+           cur:'IDR', amount:350000, payer:'adam', split:'half',
+           note:'기사 미팅 공항 2번 게이트', noteEn:'Driver meets us at Terminal 2 gate'},
+          {id:'e3', date:'2027-07-30', title:'자카르타→발리 가루다 2인',
+           titleEn:'Jakarta–Bali · Garuda, 2 pax',
+           cur:'IDR', amount:1450000, payer:'jena', split:'half',
+           note:'07:10 출발', noteEn:'07:10 departure'},
+          {id:'e4', date:'2027-07-31', title:'울루와투 Single Fin 선셋 디너',
+           titleEn:'Uluwatu · Single Fin sunset dinner',
+           cur:'IDR', amount:980000, payer:'adam', split:'half',
+           note:'선베드 + 디너 2인', noteEn:'Daybed + dinner for two'},
+          {id:'e5', date:'2027-08-01', title:'우붓 정글 빌라 2박',
+           titleEn:'Ubud jungle villa, 2 nights',
+           cur:'IDR', amount:2600000, payer:'jena', split:'half',
+           note:'조식 포함', noteEn:'Breakfast included'},
+          {id:'e6', date:'2027-08-03', title:'누사페니다 만타 스노클링 투어 2인',
+           titleEn:'Nusa Penida manta snorkelling, 2 pax',
+           cur:'IDR', amount:1700000, payer:'adam', split:'half',
+           note:'보트 + 장비 + 가이드', noteEn:'Boat, gear and guide'},
+          {id:'e7', date:'2027-08-04', title:'스미냑 Potato Head 비치클럽',
+           titleEn:'Seminyak · Potato Head beach club',
+           cur:'IDR', amount:1850000, payer:'jena', split:'half',
+           note:'선베드 2개 + 디너', noteEn:'2 daybeds + dinner'},
+          {id:'e8', date:'2027-08-05', title:'스미냑 발리안 마사지 2인',
+           titleEn:'Seminyak · Balinese massage, 2 pax',
+           cur:'IDR', amount:900000, payer:'adam', split:'half',
+           note:'90분 코스', noteEn:'90-minute session'},
+          {id:'e9', date:'2027-08-06', title:'공항 리무진 · 기념품',
+           titleEn:'Airport transfer & souvenirs',
+           cur:'IDR', amount:1100000, payer:'adam', split:'half',
+           note:'출국 3시간 전 출발', noteEn:'Leave 3 hours before the flight'}
+        ],
+        places:[
+          {id:'p1', name:'Single Fin Bali', area:'울루와투', cat:'비치클럽·바', owner:'jena', visited:false,
+           memo:'선셋 30분 전 도착하면 절벽 자리 잡기 좋아요',
+           memoEn:'Get there 30 min before sunset for the cliff seats',
+           lat:-8.8148568, lng:115.0888711, map:'https://maps.google.com/?q=Single+Fin+Bali'},
+          {id:'p2', name:'Ulu Cliffhouse', area:'울루와투', cat:'비치클럽·바', owner:'adam', visited:false,
+           memo:'인피니티 풀에서 보는 일몰, DJ 선셋 세트',
+           memoEn:'Infinity pool sunset with the DJ set',
+           lat:-8.8139684, lng:115.0916222, map:'https://maps.google.com/?q=Ulu+Cliffhouse'},
+          {id:'p3', name:'Motel Mexicola', area:'스미냑·짱구', cat:'식당', owner:'jena', visited:false,
+           memo:'네온 멕시칸, 타코랑 마가리타 필수',
+           memoEn:'Neon-lit Mexican; tacos and margaritas are a must',
+           lat:-8.6821342, lng:115.1537947, map:'https://maps.google.com/?q=Motel+Mexicola'},
+          {id:'p4', name:'Potato Head Beach Club', area:'스미냑·짱구', cat:'비치클럽·바', owner:'adam', visited:false,
+           memo:'선베드 예약하고 하루 종일 느긋하게',
+           memoEn:'Book a daybed and stay all day',
+           lat:-8.6794353, lng:115.1499342, map:'https://maps.google.com/?q=Potato+Head+Beach+Club'},
+          {id:'p5', name:'Clear Cafe', area:'우붓', cat:'카페', owner:'jena', visited:false,
+           memo:'정글 뷰 브런치, 우붓 도착 첫날 아침',
+           memoEn:'Jungle-view brunch on our first Ubud morning',
+           lat:-8.5091774, lng:115.2649008, map:'https://maps.google.com/?q=Clear+Cafe+Ubud'},
+          {id:'p6', name:'Manta Point', area:'누사페니다', cat:'액티비티', owner:'adam', visited:false,
+           memo:'만타 가오리 스노클링, 배멀미 약 챙기기',
+           memoEn:'Snorkel with manta rays; bring motion-sickness pills',
+           lat:-8.7939035, lng:115.5270150, map:'https://maps.google.com/?q=Manta+Point+Nusa+Penida'},
+          {id:'p7', name:'Kaum Jakarta', area:'자카르타', cat:'식당', owner:'jena', visited:false,
+           memo:'자카르타 경유 때 들르는 인도네시아 정찬',
+           memoEn:'Indonesian feast during the Jakarta layover',
+           lat:-6.1979559, lng:106.8241292, map:'https://maps.google.com/?q=Kaum+Jakarta'}
+        ]
+      },
+      {
+        id:'t_bangkok', title:'추석 방콕 여행', titleEn:'Bangkok Chuseok Trip',
+        country:'태국', countryEn:'Thailand', city:'방콕', cityEn:'Bangkok',
+        route:'카오산 · 실롬 · 수쿰빗', routeEn:'Khaosan · Silom · Sukhumvit',
+        start:'2026-09-24', end:'2026-09-28', companion:'adam',
+        people:[{id:'jena', name:'제나', nameEn:'Jenna', ci:0},{id:'adam', name:'아담', nameEn:'Adam', ci:1}],
+        currency:'THB', rate:3900,
+        areas:['카오산','실롬·사톤','수쿰빗','아이콘시암'],
+        expenses:[
+          {id:'b1', date:'2026-09-24', title:'수완나품 공항 픽업 · 호텔 체크인',
+           titleEn:'Suvarnabhumi pickup & hotel check-in',
+           cur:'THB', amount:1200, payer:'jena', split:'half',
+           note:'공항 3번 출구 미팅', noteEn:'Meet at Gate 3'},
+          {id:'b2', date:'2026-09-26', title:'짜뚜짝 주말시장 쇼핑 · 발마사지',
+           titleEn:'Chatuchak market & foot massage',
+           cur:'THB', amount:2600, payer:'adam', split:'half',
+           note:'기념품 + 1시간 마사지', noteEn:'Souvenirs + 1-hour massage'},
+          {id:'b3', date:'2026-09-27', title:'왓 아룬 입장 · 카오산 디너',
+           titleEn:'Wat Arun entry & Khaosan dinner',
+           cur:'THB', amount:1900, payer:'jena', split:'half',
+           note:'선착장 보트 포함', noteEn:'Includes the pier boat'},
+          {id:'b4', date:'2026-09-28', title:'공항 리무진 · 면세',
+           titleEn:'Airport transfer & duty free',
+           cur:'THB', amount:1500, payer:'adam', split:'half',
+           note:'출국 3시간 전', noteEn:'Leave 3 hours before the flight'}
+        ],
+        places:[
+          {id:'bp1', name:'Jay Fai', area:'카오산', cat:'식당', owner:'jena', visited:true,
+           memo:'미쉐린 게 크랩 오믈렛, 오픈런 필수',
+           memoEn:'Michelin crab omelette — queue before opening',
+           lat:13.7525912, lng:100.5048189, map:'https://maps.google.com/?q=Jay+Fai+Bangkok'},
+          {id:'bp2', name:'왓 아룬', area:'카오산', cat:'액티비티', owner:'adam', visited:true,
+           memo:'해질 무렵 강 건너에서 보는 노을',
+           memoEn:'Sunset from across the river',
+           lat:13.7438652, lng:100.4884440, map:'https://maps.google.com/?q=Wat+Arun+Bangkok'},
+          {id:'bp3', name:'Vertigo Rooftop', area:'실롬·사톤', cat:'비치클럽·바', owner:'jena', visited:false,
+           memo:'61층 루프탑 야경, 예약하고 해 지기 전에 올라가기',
+           memoEn:'61st-floor rooftop view — book and go up before sunset',
+           lat:13.7235647, lng:100.5396054, map:'https://maps.google.com/?q=Vertigo+Rooftop+Bangkok'}
+        ]
+      },
+      {
+        id:'t_tokyo', title:'친구랑 도쿄 여행', titleEn:'Tokyo with Friends',
+        country:'일본', countryEn:'Japan', city:'도쿄', cityEn:'Tokyo',
+        route:'시부야 · 츠키지 · 아사쿠사', routeEn:'Shibuya · Tsukiji · Asakusa',
+        start:'2027-03-19', end:'2027-03-22', companion:'friends',
+        people:[{id:'jena', name:'제나', nameEn:'Jenna', ci:0},{id:'jieun', name:'지은', nameEn:'Jieun', ci:1}],
+        currency:'JPY', rate:940,
+        areas:['시부야','신주쿠','아사쿠사','긴자'],
+        expenses:[
+          {id:'k1', date:'2027-03-19', title:'시부야 스카이 선셋 티켓 2인',
+           titleEn:'Shibuya Sky sunset tickets, 2 pax',
+           cur:'JPY', amount:4800, payer:'jena', split:'half',
+           note:'일몰 30분 전 입장', noteEn:'Enter 30 min before sunset'},
+          {id:'k2', date:'2027-03-20', title:'츠키지 장외시장 아침 · 스시',
+           titleEn:'Tsukiji outer market breakfast & sushi',
+           cur:'JPY', amount:3200, payer:'jieun', split:'half',
+           note:'오전 8시 오픈런', noteEn:'8 a.m. start'}
+        ],
+        places:[
+          {id:'kp1', name:'Shibuya Sky', area:'시부야', cat:'액티비티', owner:'jena', visited:false,
+           memo:'해질 때 스카이라인, 예약 오픈되면 바로 잡기',
+           memoEn:'Skyline at dusk — book as soon as slots open',
+           lat:35.6586719, lng:139.7019848, map:'https://maps.google.com/?q=Shibuya+Sky'},
+          {id:'kp2', name:'츠키지 장외시장', area:'긴자', cat:'식당', owner:'jieun', visited:false,
+           memo:'아침 8시에 가야 줄이 짧아요',
+           memoEn:'Go at 8 a.m. to beat the queue',
+           lat:35.6647703, lng:139.7702515, map:'https://maps.google.com/?q=Tsukiji+Outer+Market'},
+          {id:'kp3', name:'센소지', area:'아사쿠사', cat:'액티비티', owner:'jena', visited:false,
+           memo:'이른 아침 참배하고 나카미세 거리 산책',
+           memoEn:'Early-morning visit, then walk Nakamise street',
+           lat:35.7147651, lng:139.7966553, map:'https://maps.google.com/?q=Sensoji+Temple'}
+        ]
+      }
+    ];
+  }
+
+  /* ---------------- state & storage ---------------- */
   var state = {
-    lang:'ko', currency:'KRW', rate:8.8,
-    expenses:[], places:[], selectedDate:null,
-    ownerFilter:'all', areaFilter:'all'
+    lang:'ko', trips:[], currentTripId:null, tab:'home',
+    hubFilter:'all', placesView:'list', ownerFilter:'all', areaFilter:'all',
+    currency:'KRW', selectedDate:null, shareMode:null, shareData:null
   };
-  var lastDeleted = null;
+  var formState = {cur:'', payer:'', split:'even', owner:'', comp:'adam'};
+  var shareSel = {};
 
   function load(){
-    try{
-      var raw = localStorage.getItem(STORE_KEY);
-      if(!raw) return false;
-      var s = JSON.parse(raw);
-      if(!s || typeof s !== 'object') return false;
-      if(Array.isArray(s.expenses)) state.expenses = s.expenses;
-      if(Array.isArray(s.places)) state.places = s.places;
-      if(s.lang==='ko'||s.lang==='en') state.lang = s.lang;
-      if(s.currency==='KRW'||s.currency==='IDR') state.currency = s.currency;
-      if(typeof s.rate==='number' && s.rate>0) state.rate = s.rate;
-      if(typeof s.selectedDate==='string') state.selectedDate = s.selectedDate;
-      if(typeof s.ownerFilter==='string') state.ownerFilter = s.ownerFilter;
-      if(typeof s.areaFilter==='string') state.areaFilter = s.areaFilter;
-      return true;
-    }catch(e){ /* storage unavailable — keep defaults */ }
+    var raw = null;
+    try{ raw = localStorage.getItem(STORE_KEY); }catch(e){}
+    if(raw){
+      try{
+        var s = JSON.parse(raw);
+        if(s && Array.isArray(s.trips) && s.trips.length){
+          state.trips = s.trips;
+          if(s.lang==='ko'||s.lang==='en') state.lang = s.lang;
+          if(s.hubFilter) state.hubFilter = s.hubFilter;
+          if(s.placesView==='list'||s.placesView==='map') state.placesView = s.placesView;
+          return true;
+        }
+      }catch(e){}
+    }
     return false;
   }
   function save(){
     try{
       localStorage.setItem(STORE_KEY, JSON.stringify({
-        lang:state.lang, currency:state.currency, rate:state.rate,
-        expenses:state.expenses, places:state.places, selectedDate:state.selectedDate,
-        ownerFilter:state.ownerFilter, areaFilter:state.areaFilter
+        trips:state.trips, lang:state.lang, hubFilter:state.hubFilter, placesView:state.placesView
       }));
-    }catch(e){ /* ignore */ }
+    }catch(e){}
   }
-  function ensureSeed(hadStore){
-    if(hadStore) return;
-    state.expenses = seedExpenses();
-    state.places = seedPlaces();
+  function readLegacy(){
+    try{
+      var raw = localStorage.getItem(LEGACY_KEY);
+      if(!raw) return null;
+      var s = JSON.parse(raw);
+      return (s && typeof s === 'object') ? s : null;
+    }catch(e){ return null; }
+  }
+  function normalizeTrips(){
+    state.trips.forEach(function(trip){
+      if(!Array.isArray(trip.people) || !trip.people.length){
+        trip.people = [{id:'me', name:'나', nameEn:'Me', ci:0}];
+      }
+      trip.people.forEach(function(p,i){ if(typeof p.ci!=='number') p.ci = i % 4; });
+      if(!Array.isArray(trip.areas) || !trip.areas.length) trip.areas = [trip.city || '기타'];
+      if(!trip.currency) trip.currency = 'KRW';
+      if(!(trip.rate > 0)) trip.rate = 100;
+      if(!trip.center || trip.center.length !== 2) trip.center = cityCenter(trip.city) || cityCenter(trip.cityEn);
+      trip.expenses = Array.isArray(trip.expenses) ? trip.expenses : [];
+      trip.places = Array.isArray(trip.places) ? trip.places : [];
+      trip.places.forEach(function(p){
+        if(p.owner===undefined || !trip.people.some(function(x){ return x.id===p.owner; })) p.owner = trip.people[0].id;
+        if(!hasCoord(p)){
+          var c = autoCoord(p, trip);
+          if(c){ p.lat = round6(c[0]); p.lng = round6(c[1]); }
+        }
+      });
+      trip.expenses.forEach(function(e){
+        if(!trip.people.some(function(x){ return x.id===e.payer; })) e.payer = trip.people[0].id;
+        if(e.split!=='half' && e.split!=='even' && !trip.people.some(function(x){ return x.id===e.split; })) e.split = 'even';
+      });
+    });
   }
 
   /* ---------------- i18n apply ---------------- */
@@ -949,93 +1608,109 @@
     $$('[data-i18n]').forEach(function(el){ el.textContent = t(el.dataset.i18n); });
     $$('[data-ph]').forEach(function(el){ el.placeholder = t(el.dataset.ph); });
     $$('#langToggle button').forEach(function(b){ b.classList.toggle('on', b.dataset.lang===state.lang); });
-    $$('#curToggle button').forEach(function(b){ b.classList.toggle('on', b.dataset.cur===state.currency); });
-    $('#rateBtn span').textContent = t('rateNote', {r:state.rate});
-    fillSelects();
   }
 
-  function fillSelects(){
-    var dsel = $('#exDate');
-    if(dsel){
-      var cur = dsel.value;
-      dsel.innerHTML = tripDates().map(function(d){
-        var k = keyOf(d);
-        return '<option value="'+k+'">'+md(k)+' ('+weekday(d)+')</option>';
-      }).join('');
-      if(cur) dsel.value = cur;
-    }
-    var asel = $('#plArea');
-    if(asel){
-      var ca = asel.value;
-      asel.innerHTML = AREAS.map(function(a){
-        return '<option value="'+esc(a)+'">'+esc(areaName(a))+'</option>';
-      }).join('');
-      if(ca) asel.value = ca;
-    }
-    var csel = $('#plCat');
-    if(csel){
-      var cc = csel.value;
-      csel.innerHTML = CATS.map(function(c){
-        return '<option value="'+esc(c)+'">'+esc(catName(c))+'</option>';
-      }).join('');
-      if(cc) csel.value = cc;
-    }
-  }
+  /* ---------------- render: hub ---------------- */
+  function renderHub(){
+    var up = state.trips.filter(isUpcoming).length;
+    var past = state.trips.length - up;
+    $('#hubStats').innerHTML =
+      '<div class="hstat up"><b>'+up+'</b><span>'+esc(t('statUpcoming'))+'</span></div>'
+      + '<div class="hstat"><b>'+state.trips.length+'</b><span>'+esc(t('statAll'))+'</span></div>'
+      + '<div class="hstat past"><b>'+past+'</b><span>'+esc(t('statPast'))+'</span></div>';
 
-  /* ---------------- totals ---------------- */
-  function totals(){
-    var paid = {jena:0, adam:0}, owed = {jena:0, adam:0}, total = 0;
-    state.expenses.forEach(function(e){
-      var k = krwOf(e); total += k;
-      paid[e.payer] += k;
-      var s = sharesOf(e);
-      owed.jena += s.jena; owed.adam += s.adam;
+    $('#tripFilters').innerHTML = [['all',t('filterAll')],['upcoming',t('filterUpcoming')],['past',t('filterPast')]]
+      .map(function(x){
+        return '<button class="fchip'+(state.hubFilter===x[0]?' on':'')+'" data-hf="'+x[0]+'">'+esc(x[1])+'</button>';
+      }).join('');
+
+    var list = state.trips.filter(function(trip){
+      if(state.hubFilter==='upcoming') return isUpcoming(trip);
+      if(state.hubFilter==='past') return !isUpcoming(trip);
+      return true;
+    }).sort(function(a,b){
+      var ua = isUpcoming(a), ub = isUpcoming(b);
+      if(ua !== ub) return ua ? -1 : 1;
+      if(ua) return String(a.start) < String(b.start) ? -1 : 1;
+      return String(a.start) > String(b.start) ? -1 : 1;
     });
-    return {total:total, paid:paid, owed:owed};
+
+    $('#tripList').innerHTML = list.length ? list.map(tripCard).join('')
+      : '<div class="empty-card">'+esc(t('emptyTrips'))+'</div>';
+  }
+  function tripCard(trip){
+    var theme = tripTheme(trip);
+    var total = trip.expenses.reduce(function(s,e){ return s+krwOf(e,trip); }, 0);
+    var placeLine = [countryName(trip), cityName(trip)].filter(Boolean).join(' · ');
+    return '<button class="trip-card '+theme+'" data-trip="'+esc(trip.id)+'">'
+      + '<div class="tc-band"><span>'+esc(companionLabel(trip))+'</span>'
+      +   '<span class="tc-state">'+esc(ddayLabel(trip))+'</span></div>'
+      + '<div class="tc-body">'
+      +   '<div class="tc-title">'+esc(tripTitle(trip))+'</div>'
+      +   '<div class="tc-meta">'+esc(placeLine)+(placeLine?' · ':'')+esc(fmtRange(trip.start, trip.end))+'</div>'
+      +   '<div class="tc-people">'+trip.people.map(function(p){
+            return '<span class="pchip '+pCls(p)+'">'+esc(pName(p))+'</span>';
+          }).join('')+'</div>'
+      + '</div>'
+      + '<div class="tc-foot"><span>'+esc(t('expCount',{n:trip.expenses.length}))+'</span>'
+      +   '<span>'+esc(t('spotsCount',{n:trip.places.length}))+'</span>'
+      +   '<span class="tc-total">'+(total?moneyKRW(total):'—')+'</span></div>'
+      + '</button>';
   }
 
   /* ---------------- render: home ---------------- */
   function renderHome(){
-    var T = totals();
+    var trip = curTrip();
+    if(!trip) return;
+
+    var theme = tripTheme(trip);
+    $('#tripHero').className = 'hero '+theme+(theme==='t-bali' ? '' : ' no-photo');
+    $('#heroEyebrow').textContent = [countryName(trip), cityName(trip)].filter(Boolean).join(' / ').toUpperCase();
+    $('#heroTitle').textContent = tripTitle(trip);
+    $('#heroRoute').textContent = tripRoute(trip);
+    $('#heroDates').textContent = fmtRange(trip.start, trip.end);
+    $('#heroWho').textContent = t('whoLine', {who:peopleLine(trip), n:trip.people.length});
+    $('#heroNights').textContent = nightsLabel(trip);
+
+    var T = totals(trip);
     $('#totalAmount').textContent = moneyMain(T.total);
     $('#totalUnit').textContent = mainUnit();
-    $('#totalSub').textContent = t('totalSub', {n:state.expenses.length});
+    $('#totalSub').textContent = t('totalSub', {n:trip.expenses.length});
+    $('#rateBtn span').textContent = t('rateNote', {c:trip.currency, r:fmtRate(trip.rate)});
+    $('#curLocal').textContent = trip.currency;
+    $$('#curToggle button').forEach(function(b){ b.classList.toggle('on', b.dataset.cur===state.currency); });
 
-    var cardHTML = ['jena','adam'].map(function(w){
-      var p = T.paid[w] || 0;
-      var pct = T.total ? Math.round(p/T.total*100) : 0;
-      var cnt = state.expenses.filter(function(e){ return e.payer===w; }).length;
-      return '<div class="payer '+w+'">'
-        + '<div class="payer-top"><span class="payer-ico">'+ICON.user+'</span><span>'+esc(t(w+'Paid'))+'</span></div>'
-        + '<div class="payer-amt">'+moneyMain(p)+'<em>'+esc(mainUnit())+'</em></div>'
+    $('#payerGrid').innerHTML = trip.people.map(function(p){
+      var paid = T.paid[p.id] || 0;
+      var pct = T.total ? Math.round(paid/T.total*100) : 0;
+      var cnt = trip.expenses.filter(function(e){ return e.payer===p.id; }).length;
+      return '<div class="payer '+pCls(p)+'">'
+        + '<div class="payer-top"><span class="payer-ico">'+ICON.user+'</span><span>'+esc(t('paidBy',{n:pName(p)}))+'</span></div>'
+        + '<div class="payer-amt">'+moneyMain(paid)+'<em>'+esc(mainUnit())+'</em></div>'
         + '<div class="payer-sub">'+esc(t('payerSub',{n:cnt,p:pct}))+'</div>'
         + '</div>';
     }).join('');
-    $('#payerGrid').innerHTML = cardHTML;
 
     /* date strip */
-    $('#dateStrip').innerHTML = tripDates().map(function(d){
-      var k = keyOf(d);
-      var has = state.expenses.some(function(e){ return e.date===k; });
+    $('#dateStrip').innerHTML = tripDates(trip).map(function(k){
+      var has = trip.expenses.some(function(e){ return e.date===k; });
       var on = state.selectedDate===k;
       return '<button class="dchip'+(on?' on':'')+'" data-date="'+k+'">'
-        + '<span class="dw">'+esc(weekday(d))+'</span>'
-        + '<span class="dd">'+d.getDate()+'</span>'
-        + (has?'<span class="dot"></span>':'')
-        + '</button>';
+        + '<span class="dw">'+esc(weekdayOfKey(k))+'</span>'
+        + '<span class="dd">'+parseInt(k.slice(8),10)+'</span>'
+        + (has?'<span class="dot"></span>':'')+'</button>';
     }).join('');
 
-    /* date detail */
     var dd = $('#dateDetail');
     if(state.selectedDate){
-      var list = state.expenses.filter(function(e){ return e.date===state.selectedDate; });
-      var sum = list.reduce(function(s,e){ return s+krwOf(e); },0);
+      var items = trip.expenses.filter(function(e){ return e.date===state.selectedDate; });
+      var sum = items.reduce(function(s,e){ return s+krwOf(e,trip); }, 0);
       var head = '<div class="dd-head"><div>'+md(state.selectedDate)+' ('+weekdayOfKey(state.selectedDate)+')</div>'
-        + '<span>'+list.length+(state.lang==='ko'?'건 · ':' · ')+amtHtml(sum)+'</span></div>';
-      var rows = list.length ? list.map(function(e){
+        + '<span>'+items.length+(state.lang==='ko'?'건 · ':' · ')+amtHtml(sum)+'</span></div>';
+      var rows = items.length ? items.map(function(e){
         return '<div class="mini-row"><div class="mt">'+esc(titleOf(e))+'</div>'
-          + '<div class="mp">'+esc(whoName(e.payer))+'</div>'
-          + '<div class="ma">'+expAmount(e)+'</div></div>';
+          + '<div class="mp">'+esc(whoName(e.payer, trip))+'</div>'
+          + '<div class="ma">'+amtHtml(krwOf(e,trip))+'</div></div>';
       }).join('') : '<div class="empty-line">'+esc(state.lang==='ko'?'이 날짜에는 지출이 없어요':'No expenses on this date')+'</div>';
       dd.innerHTML = '<div class="date-detail">'+head+rows+'</div>';
     } else {
@@ -1043,61 +1718,63 @@
     }
 
     /* spots summary */
-    var jen = state.places.filter(function(p){ return p.owner==='jena'; }).length;
-    var adm = state.places.filter(function(p){ return p.owner==='adam'; }).length;
-    $('#spotCounts').innerHTML =
-      '<div class="spot-count jena"><span class="lbl">'+ICON.user+esc(t('jenaPick'))+'</span><b>'+jen+'</b></div>'
-      + '<div class="spot-count adam"><span class="lbl">'+ICON.user+esc(t('adamPick'))+'</span><b>'+adm+'</b></div>';
-
-    var recent = state.places.slice().reverse().slice(0,2);
-    $('#recentSpots').innerHTML = recent.length ? recent.map(function(p){
-      return '<div class="spot-line">'
-        + '<div class="spot-av '+p.owner+'">'+catIcon(p.cat)+'</div>'
-        + '<div><div class="sn">'+esc(p.name)+'</div>'
-        + '<div class="sm">'+esc(areaName(p.area))+' · '+esc(catName(p.cat))+'</div></div>'
-        + '<span class="own pill '+p.owner+'">'+esc(p.owner==='jena'?t('jenaPick'):t('adamPick'))+'</span>'
-        + '</div>';
-    }).join('') : '<div class="empty-line">'+esc(t('noSpots'))+'</div>';
-  }
-
-  function titleOf(e){ return state.lang==='en' && e.titleEn ? e.titleEn : e.title; }
-  function noteOf(e){ return state.lang==='en' && e.noteEn ? e.noteEn : e.note; }
-  function memoOf(p){ return state.lang==='en' && p.memoEn ? p.memoEn : p.memo; }
-  function expAmount(e){
-    return amtHtml(krwOf(e));
-  }
-  function expAmountPlain(e){ return state.currency==='IDR' ? moneyIDR(idrOf(e)) : moneyKRW(krwOf(e)); }
-
-  /* ---------------- render: places ---------------- */
-  function renderPlaces(){
-    var f = state.ownerFilter;
-    $('#ownerFilters').innerHTML = [
-      ['all', t('filterAll')],
-      ['jena', t('jenaPick')],
-      ['adam', t('adamPick')]
-    ].map(function(x){
-      return '<button class="fchip'+(f===x[0]?' on':'')+'" data-owner="'+x[0]+'">'+esc(x[1])+'</button>';
+    $('#spotCounts').innerHTML = trip.people.map(function(p){
+      var n = trip.places.filter(function(x){ return x.owner===p.id; }).length;
+      return '<div class="spot-count '+pCls(p)+'"><span class="lbl">'+ICON.user+esc(pickLabel(p))+'</span><b>'+n+'</b></div>';
     }).join('');
 
-    $('#areaFilters').innerHTML = [['all', t('filterAll')]].concat(AREAS.map(function(a){ return [a, areaName(a)]; }))
+    var recent = trip.places.slice().reverse().slice(0,2);
+    $('#recentSpots').innerHTML = recent.length ? recent.map(function(p){
+      var owner = personById(p.owner, trip);
+      return '<div class="spot-line">'
+        + '<div class="spot-av '+(pCls(owner))+'" style="display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:'+COLORS[((owner&&owner.ci)||0)%4].bg+';color:'+COLORS[((owner&&owner.ci)||0)%4].fg+'">'+catIcon(p.cat)+'</div>'
+        + '<div><div class="sn">'+esc(p.name)+'</div>'
+        + '<div class="sm">'+esc(areaName(p.area))+' · '+esc(catName(p.cat))+'</div></div>'
+        + '<span class="own pill '+pCls(owner)+'">'+esc(pickLabel(owner))+'</span>'
+        + '</div>';
+    }).join('') : '<div class="empty-line">'+esc(t('noSpots'))+'</div>';
+
+    $('#tripFoot').textContent = tripTitle(trip).toUpperCase()+' · '+trip.people.map(function(p){ return pName(p).toUpperCase(); }).join(' & ');
+  }
+
+  /* ---------------- render: places ---------------- */
+  function filteredPlaces(trip){
+    trip = trip || curTrip();
+    var f = state.ownerFilter;
+    return trip.places.filter(function(p){
+      return (f==='all' || p.owner===f) && (state.areaFilter==='all' || p.area===state.areaFilter);
+    });
+  }
+  function renderPlaces(){
+    var trip = curTrip();
+    if(!trip) return;
+
+    $('#ownerFilters').innerHTML = [['all', t('filterAll')]].concat(trip.people.map(function(p){ return [p.id, pickLabel(p)]; }))
+      .map(function(x){
+        return '<button class="fchip'+(state.ownerFilter===x[0]?' on':'')+'" data-owner="'+esc(x[0])+'">'+esc(x[1])+'</button>';
+      }).join('');
+
+    $('#areaFilters').innerHTML = [['all', t('filterAll')]].concat(trip.areas.map(function(a){ return [a, areaName(a)]; }))
       .map(function(x){
         return '<button class="achip'+(state.areaFilter===x[0]?' on':'')+'" data-area="'+esc(x[0])+'">'+esc(x[1])+'</button>';
       }).join('');
 
-    var list = state.places.filter(function(p){
-      return (f==='all' || p.owner===f) && (state.areaFilter==='all' || p.area===state.areaFilter);
-    });
+    $$('#viewSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.view===state.placesView); });
+    var onMap = state.placesView==='map';
+    $('#mapWrap').classList.toggle('on', onMap);
+    $('#placeList').style.display = onMap ? 'none' : '';
 
+    var list = filteredPlaces(trip);
     $('#placeList').innerHTML = list.length ? list.map(function(p){
-      var del = p._confirm ? t('delConfirm') : '';
-      return '<div class="place'+(p.visited?' done':'')+'" data-id="'+p.id+'">'
+      var owner = personById(p.owner, trip);
+      return '<div class="place'+(p.visited?' done':'')+'" data-id="'+esc(p.id)+'">'
         + '<div class="place-top">'
         +   '<div class="cat-ico">'+catIcon(p.cat)+'</div>'
         +   '<div style="min-width:0;flex:1">'
         +     '<div class="place-name">'+esc(p.name)+'</div>'
         +     '<div class="place-meta">'+esc(areaName(p.area))+' · '+esc(catName(p.cat))+'</div>'
         +   '</div>'
-        +   '<span class="own-badge '+p.owner+'">'+esc(p.owner==='jena'?t('jenaPick'):t('adamPick'))+'</span>'
+        +   '<span class="own-badge '+pCls(owner)+'">'+esc(pickLabel(owner))+'</span>'
         + '</div>'
         + (memoOf(p) ? '<p class="place-memo">'+esc(memoOf(p))+'</p>' : '')
         + '<div class="place-foot">'
@@ -1106,44 +1783,180 @@
         +     '<span>'+esc(p.visited?t('visitedDone'):t('visited'))+'</span>'
         +   '</button>'
         +   (p.map ? '<a class="map-btn" href="'+esc(p.map)+'" target="_blank" rel="noopener">'+ICON.map+'<span>'+esc(t('mapLink'))+'</span></a>' : '<span style="margin-left:auto"></span>')
-        +   '<button class="del-btn" data-act="del" aria-label="delete'+(del?' — '+esc(del):'')+'">'+ICON.trash+'</button>'
+        +   '<button class="del-btn" data-act="del" aria-label="delete">'+ICON.trash+'</button>'
         + '</div>'
         + '</div>';
     }).join('') : '<div class="empty-card">'+esc(t('emptyPlaces'))+'</div>';
+
+    if(onMap && state.tab==='places') renderMap();
+  }
+
+  /* ---------------- map view ---------------- */
+  var mapObj = null, mapMarkerById = {}, selectedPlaceId = null, lastFitKey = '';
+
+  function mapAvailable(){ return typeof L !== 'undefined' && !!L.map; }
+  function ensureMap(){
+    if(mapObj) return mapObj;
+    if(!mapAvailable()) return null;
+    var el = $('#baliMap');
+    if(!el) return null;
+    mapObj = L.map(el, {scrollWheelZoom:false, zoomControl:true, attributionControl:true});
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom:19, minZoom:3,
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+    }).addTo(mapObj);
+    mapObj.setView([-8.6200, 115.2200], 8);
+    return mapObj;
+  }
+  function pinIcon(p, trip){
+    var owner = personById(p.owner, trip);
+    var c = COLORS[((owner && owner.ci) || 0) % 4].fg;
+    var face = p.visited
+      ? '<path d="M7.6 10.3l2.9 2.9 5.9-6.1" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
+      : '<circle cx="12" cy="10.3" r="2.7" fill="#fff" fill-opacity=".94"/>';
+    var html = '<span class="pin-mark'+(p.visited?' visited':'')+'">'
+      + '<svg width="28" height="37" viewBox="0 0 24 32" aria-hidden="true">'
+      + '<path d="M12 1.4c-5.2 0-9.3 4.1-9.3 9.2 0 6.6 8.3 14.1 8.9 14.7a.6.6 0 0 0 .8 0c.6-.6 8.9-8.1 8.9-14.7 0-5.1-4.1-9.2-9.3-9.2Z" fill="'+c+'" stroke="#fff" stroke-width="1.8"/>'
+      + face + '</svg></span>';
+    return L.divIcon({html:html, className:'pin-ico', iconSize:[28,37], iconAnchor:[14,36]});
+  }
+  function renderMap(){
+    var trip = curTrip();
+    var tip = $('#mapTip');
+    if(!trip) return;
+    if(!mapAvailable()){
+      if(tip) tip.textContent = t('mapFail');
+      $('#mapCard').innerHTML = '';
+      return;
+    }
+    var m = ensureMap();
+    if(!m) return;
+
+    Object.keys(mapMarkerById).forEach(function(k){ m.removeLayer(mapMarkerById[k]); });
+    mapMarkerById = {};
+
+    var list = filteredPlaces(trip);
+    if(selectedPlaceId && !list.some(function(p){ return p.id===selectedPlaceId; })) selectedPlaceId = null;
+
+    m.invalidateSize();
+    var noCoord = 0;
+    list.forEach(function(p){
+      var c = placeCoords(p, trip);
+      if(!c){ noCoord++; return; }
+      var mk = L.marker(c, {icon:pinIcon(p, trip), title:p.name, riseOnHover:true,
+                            zIndexOffset: p.id===selectedPlaceId ? 1000 : 0});
+      mk.on('click', function(){
+        selectedPlaceId = p.id;
+        highlightPin();
+        renderMapCard();
+        var card = $('#mapCard');
+        if(card) setTimeout(function(){ card.scrollIntoView({behavior:'smooth', block:'nearest'}); }, 60);
+      });
+      mk.addTo(m);
+      mapMarkerById[p.id] = mk;
+    });
+    highlightPin();
+
+    if(tip){
+      if(!list.length) tip.textContent = t('mapEmpty');
+      else if(noCoord) tip.textContent = t('mapNoCoords', {n:noCoord});
+      else tip.textContent = t('mapTip');
+    }
+
+    var key = trip.id+'|'+state.ownerFilter+'|'+state.areaFilter+'|'+list.map(function(p){ return p.id; }).join(',');
+    if(key !== lastFitKey){
+      var pts = list.map(function(p){ return placeCoords(p, trip); }).filter(Boolean);
+      if(pts.length){
+        lastFitKey = key;
+        if(pts.length === 1) m.flyTo(pts[0], 14, {duration:.7});
+        else m.flyToBounds(L.latLngBounds(pts), {padding:[32,32], maxZoom:14, duration:.7});
+      }
+    }
+    renderMapCard();
+  }
+  function highlightPin(){
+    Object.keys(mapMarkerById).forEach(function(k){
+      var el = mapMarkerById[k].getElement();
+      if(el) el.classList.toggle('sel', k===selectedPlaceId);
+    });
+  }
+  function selectedPlace(trip){
+    trip = trip || curTrip();
+    if(!trip) return null;
+    for(var i=0;i<trip.places.length;i++){ if(trip.places[i].id===selectedPlaceId) return trip.places[i]; }
+    return null;
+  }
+  function renderMapCard(){
+    var box = $('#mapCard');
+    if(!box) return;
+    var trip = curTrip();
+    var p = selectedPlace(trip);
+    if(!p){ box.innerHTML = ''; return; }
+    var owner = personById(p.owner, trip);
+    var c = placeCoords(p, trip);
+    var href = (p.map && /^https?:\/\//i.test(p.map)) ? p.map
+      : (c ? 'https://www.google.com/maps/search/?api=1&query='+c[0]+','+c[1] : '');
+    box.innerHTML =
+      '<div class="place-top">'
+      + '<div class="cat-ico">'+catIcon(p.cat)+'</div>'
+      + '<div style="min-width:0;flex:1">'
+      +   '<div class="place-name">'+esc(p.name)+'</div>'
+      +   '<div class="place-meta">'+esc(areaName(p.area))+' · '+esc(catName(p.cat))+'</div>'
+      + '</div>'
+      + '<span class="own-badge '+pCls(owner)+'">'+esc(pickLabel(owner))+'</span>'
+      + '</div>'
+      + (memoOf(p) ? '<p class="place-memo">'+esc(memoOf(p))+'</p>' : '')
+      + '<div class="place-foot">'
+      +   '<button class="visit-btn'+(p.visited?' on':'')+'" data-map-act="visit">'
+      +     (p.visited ? ICON.check : '<svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/></svg>')
+      +     '<span>'+esc(p.visited?t('visitedDone'):t('visited'))+'</span>'
+      +   '</button>'
+      +   (href ? '<a class="map-btn" href="'+esc(href)+'" target="_blank" rel="noopener">'+ICON.map+'<span>'+esc(t('mapOpen'))+'</span></a>' : '')
+      + '</div>'
+      + (c ? '<div class="mcoords">'+c[0].toFixed(4)+', '+c[1].toFixed(4)+'</div>' : '');
   }
 
   /* ---------------- render: expenses ---------------- */
+  function splitLabel(e, trip){
+    if(e.split==='half' || e.split==='even'){
+      return trip.people.length<=2 ? t('splitHalf') : t('splitEven',{n:trip.people.length});
+    }
+    return t('payAll', {name:whoName(e.split, trip)});
+  }
   function renderExpenses(){
-    var T = totals();
-    $('#expSum').innerHTML = esc(t('expSum',{n:state.expenses.length})) + ' · <b>' + amtHtml(T.total) + '</b>';
+    var trip = curTrip();
+    if(!trip) return;
+    var T = totals(trip);
+    $('#expSum').innerHTML = esc(t('expSum',{n:trip.expenses.length})) + ' · <b>' + amtHtml(T.total) + '</b>';
 
-    var groups = {};
-    state.expenses.forEach(function(e){ (groups[e.date] = groups[e.date] || []).push(e); });
-    var keys = Object.keys(groups).sort();
-
-    if(!keys.length){
+    if(!trip.expenses.length){
       $('#expenseList').innerHTML = '<div class="empty-card" style="margin-top:12px">'+esc(t('emptyExpenses'))+'</div>';
       return;
     }
+    var groups = {};
+    trip.expenses.forEach(function(e){ (groups[e.date] = groups[e.date] || []).push(e); });
+    var keys = Object.keys(groups).sort();
 
     $('#expenseList').innerHTML = keys.map(function(k){
       var items = groups[k];
-      var sum = items.reduce(function(s,e){ return s+krwOf(e); },0);
+      var sum = items.reduce(function(s,e){ return s+krwOf(e,trip); }, 0);
       var head = '<div class="day-head"><div>'+md(k)+' ('+weekdayOfKey(k)+')</div>'
         + '<span>'+items.length+(state.lang==='ko'?'건 · ':' · ')+amtHtml(sum)+'</span></div>';
       var rows = items.map(function(e){
-        var splitLabel = e.split==='half' ? (state.lang==='ko'?'반반':'50:50')
-                        : (state.lang==='ko' ? whoName(e.split)+' 전액' : whoName(e.split)+' all');
+        var p = personById(e.payer, trip);
+        var other = e.cur==='KRW'
+          ? (state.lang==='ko' ? '≈ '+nf(localOf(e,trip)/1000*1000) : '≈ '+nf(localOf(e,trip)))+' '+trip.currency
+          : '≈ '+(state.currency==='CUR' ? moneyKRW(krwOf(e,trip)) : nf(localOf(e,trip))+' '+trip.currency);
+        var main = state.currency==='CUR' ? nf(localOf(e,trip))+' '+trip.currency : moneyKRW(krwOf(e,trip));
         return '<div class="exp">'
           + '<div class="exp-main">'
           +   '<div class="exp-title">'+esc(titleOf(e))+'</div>'
-          +   '<div class="exp-meta"><span class="pill '+e.payer+'">'+esc(whoName(e.payer))+'</span> · '+esc(splitLabel)+'</div>'
+          +   '<div class="exp-meta"><span class="pill '+pCls(p)+'">'+esc(whoName(e.payer, trip))+'</span> · '+esc(splitLabel(e, trip))+'</div>'
           +   (noteOf(e) ? '<div class="exp-note">'+esc(noteOf(e))+'</div>' : '')
           + '</div>'
           + '<div class="exp-right">'
-          +   '<div><div class="exp-amt">'+expAmountPlain(e)+'</div>'
-          +   '<div class="exp-sub">'+(state.currency==='IDR' ? moneyKRW(krwOf(e)) : '≈ '+nf(Math.round(idrOf(e)/1000)*1000)+' IDR')+'</div></div>'
-          +   '<button class="del-btn" data-del="'+e.id+'" aria-label="delete">'+ICON.trash+'</button>'
+          +   '<div><div class="exp-amt">'+esc(main)+'</div><div class="exp-sub">'+esc(other)+'</div></div>'
+          +   '<button class="del-btn" data-del="'+esc(e.id)+'" aria-label="delete">'+ICON.trash+'</button>'
           + '</div>'
           + '</div>';
       }).join('');
@@ -1153,56 +1966,68 @@
 
   /* ---------------- render: settle ---------------- */
   function renderSettle(){
-    var T = totals();
-    var diff = T.paid.jena - T.owed.jena;   /* >0 → Adam owes Jenna */
-    var abs = Math.abs(diff);
-    var box = $('#settleBox'), sent = $('#settleSent');
+    var trip = curTrip();
+    if(!trip) return;
+    var T = totals(trip), tr = transfers(trip, T);
+    var box = $('#settleBox');
 
-    if(abs < 1){
+    if(!tr.length){
       box.classList.add('even');
       $('#settleAmount').textContent = '0';
       $('#settleUnit').textContent = mainUnit();
-      sent.textContent = t('even');
+      $('#settleSent').textContent = t('settled');
     } else {
       box.classList.remove('even');
-      var krwAmount = abs;
-      if(state.currency==='IDR'){
-        $('#settleAmount').textContent = nf(krwAmount/state.rate*100);
-        $('#settleUnit').textContent = 'IDR';
-        sent.textContent = (diff>0 ? t('sentAdam') : t('sentJena')) + ' · ' + moneyKRW(krwAmount);
-      } else {
-        $('#settleAmount').textContent = nf(krwAmount);
-        $('#settleUnit').textContent = unitLabel();
-        sent.textContent = diff>0 ? t('sentAdam') : t('sentJena');
-      }
+      var sum = tr.reduce(function(s,x){ return s+x.amount; }, 0);
+      $('#settleAmount').textContent = moneyMain(sum);
+      $('#settleUnit').textContent = mainUnit();
+      $('#settleSent').innerHTML = tr.map(function(x){
+        return esc(t('transfer', {from:whoName(x.from, trip), to:whoName(x.to, trip), amt:moneyKRW(x.amount)}));
+      }).join('<br>');
     }
 
-    $('#cmpTable tbody').innerHTML = ['jena','adam'].map(function(w){
-      var paid = T.paid[w] || 0, owed = T.owed[w] || 0;
-      return '<tr'+(w==='jena'?' class="me"':'')+'>'
-        + '<td>'+esc(whoName(w))+'</td>'
-        + '<td>'+amtHtml(paid)+'</td>'
-        + '<td>'+amtHtml(owed)+'</td>'
+    $('#cmpTable tbody').innerHTML = trip.people.map(function(p){
+      return '<tr'+(p.id==='jena'?' class="me"':'')+'>'
+        + '<td>'+esc(pName(p))+'</td>'
+        + '<td>'+amtHtml(T.paid[p.id]||0)+'</td>'
+        + '<td>'+amtHtml(T.owed[p.id]||0)+'</td>'
         + '</tr>';
     }).join('');
 
-    $('#settleCount').textContent = t('settleCount', {n:state.expenses.length, r:state.rate});
+    $('#settleCount').textContent = t('settleCount', {n:trip.expenses.length, c:trip.currency, r:fmtRate(trip.rate)});
 
-    $('#basisList').innerHTML = ['basis1','basis2','basis3'].map(function(k){
-      return '<li>'+esc(t(k,{r:state.rate}))+'</li>';
-    }).join('');
+    var lines = [t('basis1')];
+    if(trip.id==='t_bali') lines.push(t('basis2'));
+    lines.push(t('basis3', {c:trip.currency, r:fmtRate(trip.rate)}));
+    $('#basisList').innerHTML = lines.map(function(l){ return '<li>'+esc(l)+'</li>'; }).join('');
   }
 
   /* ---------------- render all ---------------- */
   function renderAll(){
     applyI18n();
-    renderHome();
-    renderPlaces();
-    renderExpenses();
-    renderSettle();
+    if(state.shareMode){
+      !!state.shareData && renderShareView();
+      return;
+    }
+    var trip = curTrip();
+    var inTrip = !!trip;
+    document.body.classList.remove('share-mode');
+    $('#view-hub').classList.toggle('on', !inTrip);
+    ['home','places','expenses','settle'].forEach(function(k){
+      $('#view-'+k).classList.toggle('on', inTrip && state.tab===k);
+    });
+    $('#view-share').classList.remove('on');
+    $$('#tabs .tab').forEach(function(b){ b.classList.toggle('on', b.dataset.tab===state.tab); });
+    $('#tabs').classList.toggle('hide', !inTrip);
+    $('#quickAdd').classList.toggle('hide', !inTrip);
+    $('#addTripTop').classList.toggle('hide', inTrip);
+    if(document.body.classList.contains('locked')) document.body.classList.remove('locked');
+
+    if(!inTrip){ renderHub(); return; }
+    renderHome(); renderPlaces(); renderExpenses(); renderSettle();
   }
 
-  /* ---------------- toast ---------------- */
+  /* ---------------- toast & sheets ---------------- */
   var toastTimer = null;
   function toast(msg, actLabel, act){
     var el = $('#toast');
@@ -1219,13 +2044,7 @@
     toastTimer = setTimeout(hideToast, actLabel ? 6000 : 2600);
   }
   function hideToast(){ $('#toast').classList.remove('on'); }
-
-  /* ---------------- sheets ---------------- */
-  var formState = {cur:'IDR', payer:'jena', split:'half', owner:'jena'};
-  function openSheet(id){
-    $('#'+id).classList.add('open');
-    document.body.classList.add('locked');
-  }
+  function openSheet(id){ $('#'+id).classList.add('open'); document.body.classList.add('locked'); }
   function closeSheet(el){
     el.classList.remove('open');
     if(!$('.sheet-wrap.open')) document.body.classList.remove('locked');
@@ -1234,120 +2053,244 @@
     $$('.sheet-wrap.open').forEach(function(s){ s.classList.remove('open'); });
     document.body.classList.remove('locked');
   }
-  function setSeg(sel, val){
+  function markSeg(sel, val){
     $$(sel+' button').forEach(function(b){ b.classList.toggle('on', b.dataset.v===val); });
   }
 
+  /* ---------------- sheets: expense / place / rate / trip ---------------- */
   function openExpense(){
-    formState = {cur:'IDR', payer:'jena', split:'half'};
-    $('#exTitle').value = '';
-    $('#exAmount').value = '';
-    $('#exNote').value = '';
-    $('#exConv').textContent = '';
-    $('#exDate').value = state.selectedDate || TRIP_START;
-    setSeg('#exCur','IDR'); setSeg('#exPayer','jena'); setSeg('#exSplit','half');
+    var trip = curTrip();
+    if(!trip) return;
+    formState = {cur:trip.currency, payer:trip.people[0].id, split:'even', owner:'', comp:formState.comp};
+    $('#exTitle').value = ''; $('#exAmount').value = ''; $('#exNote').value = ''; $('#exConv').textContent = '';
+    $('#exDate').innerHTML = tripDates(trip).map(function(k){
+      return '<option value="'+k+'">'+md(k)+' ('+weekdayOfKey(k)+')</option>';
+    }).join('');
+    $('#exDate').value = (state.selectedDate && tripDates(trip).indexOf(state.selectedDate)>=0) ? state.selectedDate : trip.start;
+    $('#exCur').innerHTML = [trip.currency,'KRW'].filter(function(v,i,a){ return a.indexOf(v)===i; })
+      .map(function(c){ return '<button data-v="'+c+'"'+(c===trip.currency?' class="on"':'')+'>'+c+'</button>'; }).join('');
+    $('#exPayer').innerHTML = trip.people.map(function(p,i){
+      return '<button data-v="'+esc(p.id)+'"'+(i===0?' class="on"':'')+'>'+esc(pName(p))+'</button>';
+    }).join('');
+    $('#exSplit').innerHTML = '<button data-v="even" class="on">'+esc(trip.people.length<=2?t('splitHalf'):t('splitEven',{n:trip.people.length}))+'</button>'
+      + trip.people.map(function(p){ return '<button data-v="'+esc(p.id)+'">'+esc(t('payAll',{name:pName(p)}))+'</button>'; }).join('');
     openSheet('sheetExpense');
     setTimeout(function(){ $('#exTitle').focus(); }, 180);
   }
   function openPlace(){
-    formState = {owner:'jena'};
+    var trip = curTrip();
+    if(!trip) return;
+    formState = {cur:'', payer:'', split:'even', owner:trip.people[0].id, comp:formState.comp};
     $('#plName').value = ''; $('#plMap').value = ''; $('#plMemo').value = '';
+    $('#plArea').innerHTML = trip.areas.map(function(a){
+      return '<option value="'+esc(a)+'">'+esc(areaName(a))+'</option>';
+    }).join('');
     if(state.areaFilter!=='all') $('#plArea').value = state.areaFilter;
-    setSeg('#plOwner','jena');
+    $('#plCat').innerHTML = CATS.map(function(c){
+      return '<option value="'+esc(c)+'">'+esc(catName(c))+'</option>';
+    }).join('');
+    $('#plOwner').innerHTML = trip.people.map(function(p,i){
+      return '<button data-v="'+esc(p.id)+'"'+(i===0?' class="on"':'')+'>'+esc(pName(p))+'</button>';
+    }).join('');
     openSheet('sheetPlace');
     setTimeout(function(){ $('#plName').focus(); }, 180);
   }
-
-  function updateConv(){
-    var v = parseFloat($('#exAmount').value || '0');
-    if(!v){ $('#exConv').textContent = ''; return; }
-    if(formState.cur==='IDR'){
-      $('#exConv').textContent = t('convKRW', {v:nf(v/100*state.rate)});
-    } else {
-      $('#exConv').textContent = t('convIDR', {v:nf(v/state.rate*100)});
-    }
+  function openRate(){
+    var trip = curTrip();
+    if(!trip) return;
+    $('#rateLabel').textContent = t('rateLabel', {c:trip.currency});
+    var hint = state.lang==='ko'
+      ? ('예: '+fmtRate(trip.rate)+' → 100 '+trip.currency+' = '+fmtRate(trip.rate)+'원')
+      : ('e.g. '+fmtRate(trip.rate)+' → 100 '+trip.currency+' = '+fmtRate(trip.rate)+' KRW');
+    $('.conv', $('#sheetRate')).textContent = hint;
+    $('#rateInput').value = trip.rate;
+    openSheet('sheetRate');
+  }
+  function openTripSheet(){
+    formState.comp = 'adam';
+    $('#trTitle').value = ''; $('#trCity').value = '';
+    var tk = todayKey();
+    $('#trStart').value = addDays(tk, 30);
+    $('#trEnd').value = addDays(tk, 33);
+    $('#trPeople').value = state.lang==='ko' ? '제나, 아담' : 'Jenna, Adam';
+    $('#trCur').innerHTML = CURRENCIES.map(function(c){ return '<option value="'+c.code+'">'+c.code+'</option>'; }).join('');
+    $('#trCur').value = 'JPY';
+    $('#trRate').value = 940;
+    $('#trRateHint').textContent = rateHintFor('JPY');
+    $('#trComp').innerHTML = [['adam',t('withAdam')],['friends',t('withFriends')],['family',t('withFamily')]]
+      .map(function(x,i){ return '<button data-v="'+x[0]+'"'+(i===0?' class="on"':'')+'>'+esc(x[1])+'</button>'; }).join('');
+    openSheet('sheetTrip');
+    setTimeout(function(){ $('#trTitle').focus(); }, 180);
+  }
+  function defaultRate(code){
+    for(var i=0;i<CURRENCIES.length;i++){ if(CURRENCIES[i].code===code) return CURRENCIES[i].rate; }
+    return 100;
+  }
+  function rateHintFor(code){
+    var r = defaultRate(code);
+    return state.lang==='ko'
+      ? ('100 '+code+' = '+fmtRate(r)+'원')
+      : ('100 '+code+' = '+fmtRate(r)+' KRW');
   }
 
   /* ---------------- actions ---------------- */
+  function updateConv(){
+    var trip = curTrip();
+    var v = parseFloat($('#exAmount').value || '0');
+    if(!v || !trip){ $('#exConv').textContent = ''; return; }
+    if(formState.cur==='KRW'){
+      $('#exConv').textContent = t('convLocal', {v:nf(v/trip.rate*100), c:trip.currency});
+    } else {
+      $('#exConv').textContent = t('convKRW', {v:nf(v/100*trip.rate)});
+    }
+  }
   function addExpense(){
+    var trip = curTrip();
+    if(!trip) return;
     var title = $('#exTitle').value.trim();
     var amount = parseFloat($('#exAmount').value || '0');
     if(!title){ toast(t('errTitle')); $('#exTitle').focus(); return; }
     if(!(amount>0)){ toast(t('errAmount')); $('#exAmount').focus(); return; }
-    var e = {
+    trip.expenses.push({
       id:'e_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),
-      date: $('#exDate').value || TRIP_START,
+      date: $('#exDate').value || trip.start,
       title: title,
       cur: formState.cur,
       amount: Math.round(amount),
       payer: formState.payer,
       split: formState.split,
       note: $('#exNote').value.trim()
-    };
-    state.expenses.push(e);
+    });
     save(); closeAllSheets(); renderAll();
     toast(t('toastExpAdded'));
   }
-
   function addPlace(){
+    var trip = curTrip();
+    if(!trip) return;
     var name = $('#plName').value.trim();
     if(!name){ toast(t('errName')); $('#plName').focus(); return; }
-    state.places.push({
+    var mapUrl = $('#plMap').value.trim();
+    var place = {
       id:'p_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),
       name: name,
-      area: $('#plArea').value || AREAS[0],
+      area: $('#plArea').value || trip.areas[0],
       cat: $('#plCat').value || CATS[0],
       owner: formState.owner,
       visited: false,
       memo: $('#plMemo').value.trim(),
-      map: $('#plMap').value.trim()
-    });
+      map: mapUrl
+    };
+    var ll = parseLatLng(mapUrl) || autoCoord(place, trip);
+    if(ll){ place.lat = round6(ll[0]); place.lng = round6(ll[1]); }
+    trip.places.push(place);
+    if(state.tab==='places' && state.placesView==='map') selectedPlaceId = place.id;
+    lastFitKey = '';
     save(); closeAllSheets(); renderAll();
     toast(t('toastPlAdded'));
   }
-
   function deleteExpense(id){
-    var idx = state.expenses.findIndex(function(e){ return e.id===id; });
-    if(idx<0) return;
-    var removed = state.expenses[idx];
-    state.expenses.splice(idx,1);
+    var trip = curTrip();
+    if(!trip) return;
+    var idx = trip.expenses.findIndex(function(e){ return e.id===id; });
+    if(idx < 0) return;
+    var removed = trip.expenses[idx];
+    trip.expenses.splice(idx,1);
     save(); renderAll();
     toast(t('toastExpDel'), t('undo'), function(){
-      state.expenses.splice(idx,0,removed); save(); renderAll();
+      trip.expenses.splice(idx,0,removed); save(); renderAll();
     });
   }
   function deletePlace(id){
-    var idx = state.places.findIndex(function(p){ return p.id===id; });
-    if(idx<0) return;
-    var removed = state.places[idx];
-    state.places.splice(idx,1);
+    var trip = curTrip();
+    if(!trip) return;
+    var idx = trip.places.findIndex(function(p){ return p.id===id; });
+    if(idx < 0) return;
+    var removed = trip.places[idx];
+    trip.places.splice(idx,1);
+    if(selectedPlaceId===id) selectedPlaceId = null;
+    lastFitKey = '';
     save(); renderAll();
     toast(t('toastPlDel'), t('undo'), function(){
-      state.places.splice(idx,0,removed); save(); renderAll();
+      trip.places.splice(idx,0,removed); save(); renderAll();
     });
   }
+  function createTrip(){
+    var title = $('#trTitle').value.trim();
+    var placeRaw = $('#trCity').value.trim();
+    var start = $('#trStart').value;
+    var end = $('#trEnd').value;
+    var names = $('#trPeople').value.split(/[,、·]/).map(function(s){ return s.trim(); }).filter(Boolean);
+    if(!title){ toast(t('errTripTitle')); return; }
+    if(!start || !end || end < start){ toast(t('errDates')); return; }
+    if(!names.length){ toast(t('errPeople')); return; }
+    var cur = $('#trCur').value || 'KRW';
+    var rate = parseFloat($('#trRate').value);
+    if(!(rate > 0)) rate = defaultRate(cur);
 
+    var parts = placeRaw.split(/[·,]/).map(function(s){ return s.trim(); }).filter(Boolean);
+    var country = parts.length > 1 ? parts[0] : '';
+    var city = parts.length > 1 ? parts[1] : (parts[0] || '');
+    var stamp = Date.now();
+    var people = names.map(function(n, i){
+      return {id:'p'+stamp+'_'+i, name:n, nameEn:n, ci:i % 4};
+    });
+    people[0].id = 'jena';
+    var trip = {
+      id:'t_'+stamp, title:title, titleEn:title,
+      country:country, countryEn:country, city:city, cityEn:city,
+      route: placeRaw || city, routeEn: placeRaw || city,
+      start:start, end:end, companion:formState.comp || 'friends',
+      people:people, currency:cur, rate:rate,
+      center: cityCenter(city) || cityCenter(placeRaw),
+      areas: city ? [city] : ['기타'],
+      expenses:[], places:[]
+    };
+    state.trips.unshift(trip);
+    save(); closeAllSheets();
+    openTrip(trip.id);
+    toast(t('tripAdded'));
+  }
+
+  function openTrip(id){
+    state.currentTripId = id;
+    state.tab = 'home';
+    state.currency = 'KRW';
+    state.ownerFilter = 'all';
+    state.areaFilter = 'all';
+    state.selectedDate = null;
+    selectedPlaceId = null;
+    lastFitKey = '';
+    save(); renderAll();
+    window.scrollTo({top:0});
+  }
+  function closeTrip(){
+    state.currentTripId = null;
+    save(); renderAll();
+    window.scrollTo({top:0});
+  }
   function switchTab(name){
-    $$('.tab').forEach(function(b){ b.classList.toggle('on', b.dataset.tab===name); });
-    $$('.view').forEach(function(v){ v.classList.toggle('on', v.id==='view-'+name); });
+    state.tab = name;
+    renderAll();
     window.scrollTo({top:0, behavior:'smooth'});
+    if(name==='places' && state.placesView==='map' && mapObj){
+      setTimeout(function(){ mapObj.invalidateSize(); if(state.tab==='places') renderMap(); }, 60);
+    }
   }
 
   /* ---------------- copy ---------------- */
   function settleText(){
-    var T = totals();
-    var diff = T.paid.jena - T.owed.jena;
+    var trip = curTrip(), T = totals(trip), tr = transfers(trip, T);
+    var ko = state.lang==='ko';
     var lines = [];
-    lines.push(state.lang==='ko' ? '[발리 여름휴가 정산]' : '[Bali Summer Trip — settle up]');
-    lines.push((state.lang==='ko'?'총 여행 경비 ':'Total ') + moneyKRW(T.total));
-    lines.push((state.lang==='ko'?'제나 결제 ':'Jenna paid ') + moneyKRW(T.paid.jena) + ' / ' + (state.lang==='ko'?'부담 ':'owes ') + moneyKRW(T.owed.jena));
-    lines.push((state.lang==='ko'?'아담 결제 ':'Adam paid ') + moneyKRW(T.paid.adam) + ' / ' + (state.lang==='ko'?'부담 ':'owes ') + moneyKRW(T.owed.adam));
-    if(Math.abs(diff) < 1){
-      lines.push(state.lang==='ko' ? '→ 정산할 금액이 없어요' : '→ All settled up');
-    } else {
-      lines.push('→ ' + (diff>0 ? t('sentAdam') : t('sentJena')) + ' ' + moneyKRW(Math.abs(diff)));
-    }
-    lines.push((state.lang==='ko'?'환율 100 IDR = ':'Rate 100 IDR = ') + state.rate + (state.lang==='ko'?'원':' KRW') + ' · ' + state.expenses.length + (state.lang==='ko'?'건':' items'));
+    lines.push('['+tripTitle(trip)+(ko?' 정산]':' — settle up]'));
+    lines.push((ko?'총 여행 경비 ':'Total ')+moneyKRW(T.total));
+    trip.people.forEach(function(p){
+      lines.push(pName(p)+(ko?' 결제 ':' paid ')+moneyKRW(T.paid[p.id]||0)
+        +(ko?' / 부담 ':' / owes ')+moneyKRW(T.owed[p.id]||0));
+    });
+    if(!tr.length) lines.push(ko?'→ 정산할 금액이 없어요':'→ All settled up');
+    else tr.forEach(function(x){ lines.push('→ '+whoName(x.from,trip)+' → '+whoName(x.to,trip)+' '+moneyKRW(x.amount)); });
+    lines.push((ko?'환율 100 ':'Rate 100 ')+trip.currency+' = '+fmtRate(trip.rate)+(ko?'원':' KRW')+' · '+trip.expenses.length+(ko?'건':' items'));
     return lines.join('\n');
   }
   function copyText(text){
@@ -1373,6 +2316,188 @@
     }catch(e){ return false; }
   }
 
+  /* ---------------- share: encode / decode ---------------- */
+  function b64urlEncode(str){
+    var bytes = new TextEncoder().encode(str), bin = '';
+    for(var i=0;i<bytes.length;i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  function b64urlDecode(s){
+    s = String(s).replace(/-/g,'+').replace(/_/g,'/');
+    while(s.length % 4) s += '=';
+    var bin = atob(s), bytes = new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function buildShareData(trip, spots, comment){
+    return {
+      t: tripTitle(trip),
+      d: fmtRange(trip.start, trip.end),
+      a: [countryName(trip), cityName(trip)].filter(Boolean).join(' · '),
+      c: (comment||'').slice(0,120),
+      p: spots.map(function(p){
+        var c = placeCoords(p, trip) || [];
+        return [p.name, areaName(p.area), catName(p.cat),
+                c.length ? round6(c[0]) : null, c.length ? round6(c[1]) : null,
+                (memoOf(p)||'').slice(0,90)];
+      })
+    };
+  }
+  function shareUrl(){
+    if(!state.shareData) return '';
+    return location.origin + location.pathname + '?share=' + b64urlEncode(JSON.stringify(state.shareData));
+  }
+
+  /* ---------------- share: pick sheet ---------------- */
+  function openShareSheet(){
+    var trip = curTrip();
+    if(!trip) return;
+    if(!trip.places.length){ toast(t('errShareEmpty')); return; }
+    shareSel = {};
+    trip.places.forEach(function(p){ shareSel[p.id] = true; });
+    $('#shareNote').value = '';
+    renderSharePicks();
+    openSheet('sheetShare');
+  }
+  function renderSharePicks(){
+    var trip = curTrip();
+    var n = 0;
+    $('#sharePicks').innerHTML = trip.places.map(function(p){
+      if(shareSel[p.id]) n++;
+      var owner = personById(p.owner, trip);
+      return '<label class="pick-row">'
+        + '<input type="checkbox" data-pick="'+esc(p.id)+'"'+(shareSel[p.id]?' checked':'')+'>'
+        + '<span style="min-width:0">'
+        +   '<span class="pr-name">'+esc(p.name)+'</span>'
+        +   '<span class="pr-meta" style="display:block">'+esc(areaName(p.area))+' · '+esc(catName(p.cat))+' · '+esc(pickLabel(owner))+'</span>'
+        + '</span>'
+        + '</label>';
+    }).join('');
+    $('#pickCount').textContent = t('pickCount', {n:n});
+  }
+  function buildSharePreview(){
+    var trip = curTrip();
+    var spots = trip.places.filter(function(p){ return shareSel[p.id]; });
+    if(!spots.length){ toast(t('errPick')); return; }
+    var comment = $('#shareNote').value.trim();
+    state.shareData = buildShareData(trip, spots, comment);
+    state.shareMode = 'preview';
+    closeAllSheets();
+    document.body.classList.add('share-mode');
+    $('#shareClose').style.display = '';
+    $('#shareActions').classList.remove('hide');
+    $('#shareFoot').classList.remove('hide');
+    renderAll();
+    window.scrollTo({top:0});
+  }
+  function closeSharePreview(){
+    state.shareMode = null;
+    state.shareData = null;
+    document.body.classList.remove('share-mode');
+    $('#shareActions').classList.add('hide');
+    renderAll();
+    window.scrollTo({top:0});
+  }
+  function renderShareView(){
+    var d = state.shareData;
+    if(!d) return;
+    document.body.classList.add('share-mode');
+    $('#shareCrumb').textContent = (d.a || '').toUpperCase();
+    $('#shareTitle').textContent = d.t || '';
+    $('#shareComment').textContent = d.c || '';
+    $('#shareComment').style.display = d.c ? '' : 'none';
+    $('#shareBy').textContent = t('shareCount', {n:d.p.length});
+    $('#view-share').classList.add('on');
+
+    var rows = Array.isArray(d.p) ? d.p : [];
+    $('#shareList').innerHTML = rows.length ? rows.map(function(r, i){
+      var name = r[0], area = r[1], cat = r[2], lat = r[3], lng = r[4], memo = r[5];
+      var gurl = (lat!=null && lng!=null) ? 'https://www.google.com/maps/search/?api=1&query='+lat+','+lng : '';
+      return '<div class="share-card">'
+        + '<div class="sc-num">'+(i+1)+'</div>'
+        + '<span class="sc-cat">'+esc(cat)+'</span>'
+        + '<h3>'+esc(name)+'</h3>'
+        + '<div class="sc-meta">'+esc(area)+'</div>'
+        + (memo ? '<p class="sc-memo">'+esc(memo)+'</p>' : '')
+        + (gurl ? '<a class="sc-link" href="'+esc(gurl)+'" target="_blank" rel="noopener">'+ICON.map+'<span>'+esc(t('shareCardLink'))+'</span></a>' : '')
+        + '</div>';
+    }).join('') : '';
+    renderShareMap(rows);
+  }
+
+  var shareMapObj = null, shareMarkers = [];
+  function renderShareMap(rows){
+    var el = $('#shareMap');
+    if(!el) return;
+    if(!mapAvailable()){
+      el.style.display = 'none';
+      return;
+    }
+    if(!shareMapObj){
+      shareMapObj = L.map(el, {scrollWheelZoom:false, zoomControl:true, attributionControl:true});
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom:19, minZoom:3,
+        attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+      }).addTo(shareMapObj);
+    }
+    shareMarkers.forEach(function(m){ shareMapObj.removeLayer(m); });
+    shareMarkers = [];
+    var pts = [];
+    rows.forEach(function(r, i){
+      if(r[3]==null || r[4]==null) return;
+      var mk = L.marker([r[3], r[4]], {icon:sharePin(i+1), title:r[0]}).addTo(shareMapObj);
+      shareMarkers.push(mk);
+      pts.push([r[3], r[4]]);
+    });
+    el.style.display = pts.length ? '' : 'none';
+    setTimeout(function(){
+      if(!shareMapObj) return;
+      shareMapObj.invalidateSize();
+      if(pts.length === 1) shareMapObj.setView(pts[0], 14);
+      else if(pts.length > 1) shareMapObj.fitBounds(L.latLngBounds(pts), {padding:[28,28], maxZoom:14});
+    }, 60);
+  }
+  function sharePin(n){
+    var html = '<span class="share-pin">'+n+'</span>';
+    return L.divIcon({html:html, className:'share-pin-ico', iconSize:[24,24], iconAnchor:[12,12]});
+  }
+  function shareText(){
+    var d = state.shareData;
+    if(!d) return '';
+    var lines = ['['+d.t+']'];
+    lines.push(d.d + (d.a ? ' · '+d.a : ''));
+    if(d.c) lines.push(d.c);
+    lines.push('');
+    d.p.forEach(function(r, i){
+      lines.push((i+1)+'. '+r[0]+' ('+r[1]+' · '+r[2]+')');
+      if(r[5]) lines.push('   '+r[5]);
+      if(r[3]!=null && r[4]!=null) lines.push('   https://www.google.com/maps/search/?api=1&query='+r[3]+','+r[4]);
+    });
+    lines.push('');
+    lines.push(shareUrl());
+    return lines.join('\n');
+  }
+  function bootShare(){
+    var raw = null;
+    try{ raw = new URLSearchParams(location.search).get('share'); }catch(e){}
+    if(!raw) return false;
+    var data = null;
+    try{
+      data = JSON.parse(b64urlDecode(raw));
+      if(!data || !Array.isArray(data.p) || !data.p.length) throw new Error('empty');
+    }catch(e){
+      data = {t:t('shareBroken'), d:'', a:'', c:t('shareBrokenSub'), p:[]};
+    }
+    state.shareData = data;
+    state.shareMode = 'public';
+    document.body.classList.add('share-mode');
+    $('#shareClose').style.display = 'none';
+    $('#shareActions').classList.add('hide');
+    $('#shareFoot').classList.remove('hide');
+    renderAll();
+    return true;
+  }
+
   /* ---------------- events ---------------- */
   function bind(){
     $$('.tab').forEach(function(b){ b.addEventListener('click', function(){ switchTab(b.dataset.tab); }); });
@@ -1382,21 +2507,20 @@
         state.lang = b.dataset.lang; save(); renderAll();
       });
     });
-    $$('#curToggle button').forEach(function(b){
-      b.addEventListener('click', function(){
-        state.currency = b.dataset.cur; save(); renderAll();
-      });
-    });
 
+    $$('[data-back]').forEach(function(b){ b.addEventListener('click', closeTrip); });
     $('#quickAdd').addEventListener('click', openExpense);
     $('#addPlaceTop').addEventListener('click', openPlace);
-    $('#rateBtn').addEventListener('click', function(){
-      $('#rateInput').value = state.rate;
-      openSheet('sheetRate');
-    });
+    $('#addTripTop').addEventListener('click', openTripSheet);
+
+    $('#rateBtn').addEventListener('click', openRate);
     $('#rateSave').addEventListener('click', function(){
+      var trip = curTrip();
       var v = parseFloat($('#rateInput').value);
-      if(v>0){ state.rate = Math.round(v*1000)/1000; save(); closeAllSheets(); renderAll(); toast(t('rateSaved')); }
+      if(trip && v>0){ trip.rate = Math.round(v*1000)/1000; save(); closeAllSheets(); renderAll(); toast(t('rateSaved')); }
+    });
+    $$('#curToggle button').forEach(function(b){
+      b.addEventListener('click', function(){ state.currency = b.dataset.cur; save(); renderHome(); renderExpenses(); renderSettle(); });
     });
 
     /* date strip */
@@ -1404,22 +2528,44 @@
       var b = ev.target.closest('.dchip');
       if(!b) return;
       state.selectedDate = (state.selectedDate===b.dataset.date) ? null : b.dataset.date;
-      save(); renderHome();
+      renderHome();
     });
-    $('#clearDate').addEventListener('click', function(){
-      state.selectedDate = null; save(); renderHome();
-    });
+    $('#clearDate').addEventListener('click', function(){ state.selectedDate = null; renderHome(); });
 
-    /* filters */
+    /* hub filters & trip cards */
+    $('#tripFilters').addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-hf]');
+      if(!b) return;
+      state.hubFilter = b.dataset.hf; save(); renderHub();
+    });
+    $('#tripList').addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-trip]');
+      if(!b) return;
+      openTrip(b.dataset.trip);    });
+
+    /* place filters */
     $('#ownerFilters').addEventListener('click', function(ev){
       var b = ev.target.closest('.fchip');
       if(!b) return;
-      state.ownerFilter = b.dataset.owner; save(); renderPlaces();
+      state.ownerFilter = b.dataset.owner;
+      renderPlaces();
     });
     $('#areaFilters').addEventListener('click', function(ev){
       var b = ev.target.closest('.achip');
       if(!b) return;
-      state.areaFilter = b.dataset.area; save(); renderPlaces();
+      state.areaFilter = b.dataset.area;
+      renderPlaces();
+    });
+
+    /* list / map view */
+    $$('#viewSeg button').forEach(function(b){
+      b.addEventListener('click', function(){
+        if(state.placesView===b.dataset.view) return;
+        state.placesView = b.dataset.view; save();
+        lastFitKey = '';
+        renderPlaces();
+        if(state.placesView==='map' && mapObj) setTimeout(function(){ mapObj.invalidateSize(); renderMap(); }, 60);
+      });
     });
 
     /* place actions */
@@ -1429,11 +2575,21 @@
       var id = card.dataset.id;
       var act = ev.target.closest('[data-act]');
       if(!act) return;
-      if(act.dataset.act==='visit'){
-        var p = state.places.find(function(x){ return x.id===id; });
-        if(p){ p.visited = !p.visited; save(); renderPlaces(); }
-      }
+      var trip = curTrip();
+      var p = trip && trip.places.filter(function(x){ return x.id===id; })[0];
+      if(act.dataset.act==='visit' && p){ p.visited = !p.visited; save(); renderPlaces(); }
       if(act.dataset.act==='del'){ deletePlace(id); }
+    });
+    $('#mapCard').addEventListener('click', function(ev){
+      var act = ev.target.closest('[data-map-act]');
+      if(!act) return;
+      var p = selectedPlace();
+      if(!p) return;
+      if(act.dataset.mapAct==='visit'){
+        p.visited = !p.visited; save();
+        if(mapMarkerById[p.id]) mapMarkerById[p.id].setIcon(pinIcon(p, curTrip()));
+        renderMapCard();
+      }
     });
 
     /* expense delete */
@@ -1455,30 +2611,79 @@
     });
 
     /* expense form */
-    $$('#exCur button').forEach(function(b){
-      b.addEventListener('click', function(){ formState.cur = b.dataset.v; setSeg('#exCur', formState.cur); updateConv(); });
+    $('#exCur').addEventListener('click', function(ev){
+      var b = ev.target.closest('button[data-v]'); if(!b) return;
+      formState.cur = b.dataset.v; markSeg('#exCur', formState.cur); updateConv();
     });
-    $$('#exPayer button').forEach(function(b){
-      b.addEventListener('click', function(){ formState.payer = b.dataset.v; setSeg('#exPayer', formState.payer); });
+    $('#exPayer').addEventListener('click', function(ev){
+      var b = ev.target.closest('button[data-v]'); if(!b) return;
+      formState.payer = b.dataset.v; markSeg('#exPayer', formState.payer);
     });
-    $$('#exSplit button').forEach(function(b){
-      b.addEventListener('click', function(){ formState.split = b.dataset.v; setSeg('#exSplit', formState.split); });
+    $('#exSplit').addEventListener('click', function(ev){
+      var b = ev.target.closest('button[data-v]'); if(!b) return;
+      formState.split = b.dataset.v; markSeg('#exSplit', formState.split);
     });
     $('#exAmount').addEventListener('input', updateConv);
     $('#exSave').addEventListener('click', addExpense);
 
     /* place form */
-    $$('#plOwner button').forEach(function(b){
-      b.addEventListener('click', function(){ formState.owner = b.dataset.v; setSeg('#plOwner', formState.owner); });
+    $('#plOwner').addEventListener('click', function(ev){
+      var b = ev.target.closest('button[data-v]'); if(!b) return;
+      formState.owner = b.dataset.v; markSeg('#plOwner', formState.owner);
     });
     $('#plSave').addEventListener('click', addPlace);
 
-    /* copy settlement */
+    /* trip form */
+    $('#trComp').addEventListener('click', function(ev){
+      var b = ev.target.closest('button[data-v]'); if(!b) return;
+      formState.comp = b.dataset.v; markSeg('#trComp', formState.comp);
+      var ko = state.lang==='ko';
+      var templates = ko ? ['제나, 아담','제나, '] : ['Jenna, Adam','Jenna, '];
+      var cur = $('#trPeople').value;
+      if(templates.indexOf(cur) >= 0){
+        $('#trPeople').value = formState.comp==='adam'
+          ? (ko?'제나, 아담':'Jenna, Adam')
+          : (ko?'제나, ':'Jenna, ');
+      }
+    });
+    $('#trCur').addEventListener('change', function(){
+      $('#trRate').value = defaultRate($('#trCur').value);
+      $('#trRateHint').textContent = rateHintFor($('#trCur').value);
+    });
+    $('#trSave').addEventListener('click', createTrip);
+
+    /* share */
+    $('#shareOpen').addEventListener('click', openShareSheet);
+    $('#shareAll').addEventListener('click', function(){
+      var trip = curTrip(); if(!trip) return;
+      trip.places.forEach(function(p){ shareSel[p.id] = true; });
+      renderSharePicks();
+    });
+    $('#shareNone').addEventListener('click', function(){
+      var trip = curTrip(); if(!trip) return;
+      trip.places.forEach(function(p){ shareSel[p.id] = false; });
+      renderSharePicks();
+    });
+    $('#sharePicks').addEventListener('change', function(ev){
+      var cb = ev.target.closest('[data-pick]');
+      if(!cb) return;
+      shareSel[cb.dataset.pick] = cb.checked;
+      var n = Object.keys(shareSel).filter(function(k){ return shareSel[k]; }).length;
+      $('#pickCount').textContent = t('pickCount', {n:n});
+    });
+    $('#shareBuild').addEventListener('click', buildSharePreview);
+    $('#shareClose').addEventListener('click', closeSharePreview);
+    $('#copyShareLink').addEventListener('click', function(){
+      copyText(shareUrl()).then(function(ok){ toast(ok ? t('copiedLink') : t('copyFail')); });
+    });
+    $('#copyShareText').addEventListener('click', function(){
+      copyText(shareText()).then(function(ok){ toast(ok ? t('copiedText') : t('copyFail')); });
+    });
+
+    /* settle copy */
     $('#copySettle').addEventListener('click', function(){
       var text = settleText();
-      copyText(text).then(function(ok){
-        toast(ok ? t('copied') : t('copyFail'));
-      });
+      copyText(text).then(function(ok){ toast(ok ? t('copied') : t('copyFail')); });
     });
 
     /* goto links */
@@ -1488,10 +2693,24 @@
   }
 
   /* ---------------- init ---------------- */
+  var sharedLink = null;
+  try{ sharedLink = new URLSearchParams(location.search).get('share'); }catch(e){}
   var hadStore = load();
-  ensureSeed(hadStore);
+  if(!hadStore && !sharedLink){
+    state.trips = seedTrips();
+    var legacy = readLegacy();
+    if(legacy){
+      var bali = state.trips[0];
+      if(Array.isArray(legacy.expenses) && legacy.expenses.length) bali.expenses = legacy.expenses;
+      if(Array.isArray(legacy.places) && legacy.places.length) bali.places = legacy.places;
+      if(legacy.lang==='ko'||legacy.lang==='en') state.lang = legacy.lang;
+      if(legacy.rate>0) bali.rate = legacy.rate;
+    }
+  }
+  normalizeTrips();
+  if(!sharedLink) save();
   bind();
-  renderAll();
+  if(!bootShare()) renderAll();
 })();
 </script>
 </body>
