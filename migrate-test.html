@@ -65,7 +65,7 @@ try{
     localStorage.setItem('trip-ledger-v2', JSON.stringify(old));
     document.body.insertAdjacentHTML('beforeend', '<p>저장 완료 · 이동합니다.</p>');
   }
-  setTimeout(function(){ location.replace('./'); }, 400);
+  setTimeout(function(){ location.replace('./?v=' + Date.now()); }, 400);
 }catch(e){
   document.body.insertAdjacentHTML('beforeend', '<p>저장 실패: '+e+'</p>');
 }
