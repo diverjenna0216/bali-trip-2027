@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>migration test</title></head>
+<body>
+<p>옛 저장 데이터(localStorage)를 심고 앱으로 이동합니다…</p>
+<script>
+/* TEMPORARY test page: seeds a pre-migration store (old 2027-07-29~08-06 save) then opens the app. */
+var old = {
+  lang: 'ko',
+  hubFilter: 'all',
+  placesView: 'list',
+  trips: [{
+    id: 't_bali', title: '발리 여름휴가', titleEn: 'Bali Summer Trip',
+    country: '인도네시아', countryEn: 'Indonesia', city: '발리', cityEn: 'Bali',
+    route: '자카르타 · 울루와투 · 스미냑 · 우붓', routeEn: 'Jakarta · Uluwatu · Seminyak · Ubud',
+    start: '2027-07-29', end: '2027-08-06', companion: 'adam',
+    people: [{id:'jena',name:'제나',nameEn:'Jenna',ci:0},{id:'adam',name:'아담',nameEn:'Adam',ci:1}],
+    currency: 'IDR', rate: 8.8,
+    areas: ['울루와투','스미냑·짱구','우붓','누사페니다','자카르타'],
+    stays: [
+      {id:'st1', name:'자카르타 공항 호텔', nameEn:'Jakarta Airport Hotel', area:'자카르타', checkin:'2027-07-29', checkout:'2027-07-30', memo:'공항 픽업 · 조식 포함'},
+      {id:'st2', name:'울루와투 클리프 빌라', nameEn:'Uluwatu Cliff Villa', area:'울루와투', checkin:'2027-07-30', checkout:'2027-08-02', memo:'예약번호 ULW-0729 · 조식 포함'}
+    ],
+    itinerary: [
+      {id:'it1', date:'2027-07-29', time:'14:00', title:'자카르타 호텔 체크인', note:'공항 픽업 기사 2번 게이트 미팅'},
+      {id:'it2', date:'2027-07-29', time:'18:30', title:'자카르타 시내 디너', note:'카움 자카르타'},
+      {id:'it3', date:'2027-07-30', time:'07:10', title:'자카르타 → 발리 (가루다)', note:'JDPX52 연결편'},
+      {id:'it4', date:'2027-07-30', time:'14:00', title:'울루와투 숙소 체크인', note:'절벽 뷰 빌라'},
+      {id:'it5', date:'2027-07-31', time:'17:30', title:'Single Fin 선셋 디너', note:'선베드 + 디너 2인'},
+      {id:'it6', date:'2027-08-01', time:'10:00', title:'우붓 이동 · Clear Cafe 브런치', note:'정글 뷰 자리'},
+      {id:'it7', date:'2027-08-03', time:'08:00', title:'누사페니다 만타 투어 픽업', note:'보트 + 장비 + 가이드'},
+      {id:'it8', date:'2027-08-04', time:'16:00', title:'Potato Head 비치클럽', note:'선베드 2개 예약'},
+      {id:'it9', date:'2027-08-06', time:'09:00', title:'공항으로 출발', note:'출국 3시간 전'},
+      {id:'mine1', date:'2027-08-05', time:'20:00', title:'직접 추가한 일정 (보존 확인용)', note:'사용자가 직접 넣은 메모'}
+    ],
+    expenses: [
+      {id:'e1', date:'2027-07-29', title:'인천↔자카르타 가루다 비즈니스 2인', cur:'KRW', amount:87400, payer:'jena', split:'half', note:'JDPX52 · 델타 160,000 마일 사용, 50:50 정산'},
+      {id:'e2', date:'2027-07-29', title:'자카르타 공항 픽업 · 호텔 체크인', cur:'IDR', amount:350000, payer:'adam', split:'half', note:'기사 미팅 공항 2번 게이트'},
+      {id:'e3', date:'2027-07-30', title:'자카르타→발리 가루다 2인', cur:'IDR', amount:1450000, payer:'jena', split:'half', note:'07:10 출발'},
+      {id:'e4', date:'2027-07-31', title:'울루와투 Single Fin 선셋 디너', cur:'IDR', amount:980000, payer:'adam', split:'half', note:'선베드 + 디너 2인'},
+      {id:'e5', date:'2027-08-01', title:'우붓 정글 빌라 2박', cur:'IDR', amount:2600000, payer:'jena', split:'half', note:'조식 포함'},
+      {id:'e6', date:'2027-08-03', title:'누사페니다 만타 스노클링 투어 2인', cur:'IDR', amount:1700000, payer:'adam', split:'half', note:'보트 + 장비 + 가이드'},
+      {id:'e7', date:'2027-08-04', title:'스미냑 Potato Head 비치클럽', cur:'IDR', amount:1850000, payer:'jena', split:'half', note:'선베드 2개 + 디너'},
+      {id:'e8', date:'2027-08-05', title:'스미냑 발리안 마사지 2인', cur:'IDR', amount:900000, payer:'adam', split:'half', note:'90분 코스'},
+      {id:'e9', date:'2027-08-06', title:'공항 리무진 · 기념품', cur:'IDR', amount:1100000, payer:'adam', split:'half', note:'출국 3시간 전 출발'},
+      {id:'mine2', date:'2027-08-04', title:'직접 추가한 지출 (보존 확인용)', cur:'IDR', amount:250000, payer:'adam', split:'even', note:'누가 냈는지 메모'}
+    ],
+    places: [
+      {id:'p1', name:'Single Fin Bali', area:'울루와투', cat:'비치클럽·바', owner:'jena', visited:false, memo:'선셋 30분 전 도착'},
+      {id:'p2', name:'Ulu Cliffhouse', area:'울루와투', cat:'비치클럽·바', owner:'adam', visited:false, memo:'인피니티 풀'},
+      {id:'p3', name:'Motel Mexicola', area:'스미냑·짱구', cat:'식당', owner:'jena', visited:false, memo:'타코'},
+      {id:'p4', name:'Potato Head Beach Club', area:'스미냑·짱구', cat:'비치클럽·바', owner:'adam', visited:true, memo:'선베드'},
+      {id:'p5', name:'Clear Cafe', area:'우붓', cat:'카페', owner:'jena', visited:false, memo:'정글 뷰'},
+      {id:'p6', name:'Manta Point', area:'누사페니다', cat:'액티비티', owner:'adam', visited:false, memo:'만타'},
+      {id:'p7', name:'Kaum Jakarta', area:'자카르타', cat:'식당', owner:'jena', visited:false, memo:'정찬'}
+    ]
+  }]
+};
+try{
+  localStorage.setItem('trip-ledger-v2', JSON.stringify(old));
+  document.body.insertAdjacentHTML('beforeend', '<p>저장 완료 · 이동합니다.</p>');
+  setTimeout(function(){ location.replace('./'); }, 400);
+}catch(e){
+  document.body.insertAdjacentHTML('beforeend', '<p>저장 실패: '+e+'</p>');
+}
+</script>
+</body></html>
