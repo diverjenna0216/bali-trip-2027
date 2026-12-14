@@ -2249,6 +2249,14 @@
       return (s && typeof s === 'object') ? s : null;
     }catch(e){ return null; }
   }
+  function syncStayAreas(){
+    state.trips.forEach(function(trip){
+      if(!Array.isArray(trip.areas)) trip.areas = [];
+      (trip.stays||[]).forEach(function(s){
+        if(s && s.area && trip.areas.indexOf(s.area) < 0) trip.areas.push(s.area);
+      });
+    });
+  }
   function normalizeTrips(){
     state.trips.forEach(function(trip){
       if(!Array.isArray(trip.people) || !trip.people.length){
@@ -2276,6 +2284,9 @@
           s.checkout = addDays(s.checkin, 1);
         }
         if(!s.name) s.name = state.lang==='ko' ? '숙소' : 'Stay';
+        /* 오래된 저장본의 지역 목록에는 나중에 예약한 숙소의 지역(누사두아·길리 트라왕안)이
+           없다. 그 지역에 숙소가 있으면 핫플 지역 선택에도 나오게 한 번 채워 둔다. */
+        if(s.area && trip.areas.indexOf(s.area) < 0) trip.areas.push(s.area);
       });
       trip.itinerary.forEach(function(it){
         if(!it.id) it.id = 'i_'+Math.random().toString(36).slice(2,9);
@@ -3784,8 +3795,8 @@
     if(!d) return;
     var en = state.lang === 'en';
     document.body.classList.add('share-mode');
-    $('#shareCrumb').textContent = ((en && d.ae ? d.ae : d.a) || '').toUpperCase();
-    $('#shareTitle').textContent = (en && d.te ? d.te : d.t) || '';
+    $('#shareCrumb').textContent = ((en && d.ae ? d.ae : (en ? (enOf(d.a) || d.a) : d.a)) || '').toUpperCase();
+    $('#shareTitle').textContent = (en && d.te ? d.te : (en ? (enOf(d.t) || d.t) : d.t)) || '';
     $('#shareComment').textContent = d.c || '';
     $('#shareComment').style.display = d.c ? '' : 'none';
     $('#shareBy').textContent = t('shareCount', {n:d.p.length});
@@ -3798,7 +3809,7 @@
       if(state.lang === 'en'){
         area = r[6] ? areaName(r[6]) : areaName(area);
         cat = r[7] ? catName(r[7]) : catName(cat);
-        memo = r[8] || memo;
+        memo = r[8] || enOf(memo) || memo;
       }
       var gurl = (lat!=null && lng!=null) ? 'https://www.google.com/maps/search/?api=1&query='+lat+','+lng : '';
       return '<div class="share-card">'
@@ -3867,13 +3878,13 @@
     var d = state.shareData;
     if(!d) return '';
     var en = state.lang === 'en';
-    var lines = ['['+((en && d.te) ? d.te : d.t)+']'];
+    var lines = ['['+((en && d.te) ? d.te : (en ? (enOf(d.t) || d.t) : d.t))+']'];
     var areaLine = (en && d.ae) ? d.ae : d.a;
     lines.push(d.d + (areaLine ? ' · '+areaLine : ''));
     if(d.c) lines.push(d.c);
     lines.push('');
     d.p.forEach(function(r, i){
-      var memo = (en && r[8]) ? r[8] : r[5];
+      var memo = (en && r[8]) ? r[8] : ((en ? enOf(r[5]) : '') || r[5]);
       var area = en ? areaName(r[6] || r[1]) : r[1];
       var cat = en ? catName(r[7] || r[2]) : r[2];
       lines.push((i+1)+'. '+r[0]+' ('+area+' · '+cat+')');
@@ -4191,6 +4202,7 @@
   migrateNovotelStay();
   migrateWellnessPlan();
   migrateDay10Plan();
+  syncStayAreas();
   if(!sharedLink) save();
   bind();
   if(bootShare()) return;
