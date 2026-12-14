@@ -1745,6 +1745,8 @@
          titleEn:'Single Fin sunset dinner', note:'선베드 + 디너 2인', noteEn:'Daybed + dinner for two'},
         {id:'it6', date:'2027-07-26', time:'10:00', title:'우붓 이동 · Clear Cafe 브런치',
          titleEn:'Move to Ubud · brunch at Clear Cafe', note:'정글 뷰 자리', noteEn:'Ask for a jungle-view table'},
+        {id:'it_ubud_in', date:'2027-07-27', time:'14:00', title:'우붓 숙소 체크인',
+         titleEn:'Check in at the Ubud villa', note:'Pondok Kutuh Hidden Villa Ubud · Jl. Tirta Tawar, Kutuh Kaja · 체크인 14:00~22:00', noteEn:'Pondok Kutuh Hidden Villa Ubud · Jl. Tirta Tawar, Kutuh Kaja · check-in 14:00–22:00'},
         {id:'it7', date:'2027-07-29', time:'08:00', title:'누사페니다 만타 투어 픽업',
          titleEn:'Nusa Penida manta tour pickup', note:'보트 + 장비 + 가이드', noteEn:'Boat, gear and guide'},
         {id:'it8', date:'2027-07-30', time:'16:00', title:'Potato Head 비치클럽',
@@ -2050,6 +2052,14 @@
       memoEn:'Deluxe rice-field view · private pool · breakfast for two · ₩343,079 · free cancellation until 24 Jul 23:59 · Jl. Tirta Tawar, Kutuh Kaja'
     };
   }
+  function ubudCheckinItem(){
+    return {
+      id:'it_ubud_in', date:'2027-07-27', time:'14:00', title:'우붓 숙소 체크인',
+      titleEn:'Check in at the Ubud villa',
+      note:'Pondok Kutuh Hidden Villa Ubud · Jl. Tirta Tawar, Kutuh Kaja · 체크인 14:00~22:00',
+      noteEn:'Pondok Kutuh Hidden Villa Ubud · Jl. Tirta Tawar, Kutuh Kaja · check-in 14:00–22:00'
+    };
+  }
   function migrateUbudStay(){
     state.trips.forEach(function(trip){
       if(trip.id !== 't_bali' || trip.migUbud === UBUD_MIGRATION) return;
@@ -2062,6 +2072,9 @@
         });
         trip.stays.push(ubudStay());
       }
+      if(!Array.isArray(trip.itinerary)) trip.itinerary = [];
+      var hasItem = trip.itinerary.some(function(it){ return it && it.id === 'it_ubud_in'; });
+      if(!hasItem) trip.itinerary.push(ubudCheckinItem());
       trip.migUbud = UBUD_MIGRATION;
     });
   }
