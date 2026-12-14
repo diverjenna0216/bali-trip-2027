@@ -1202,6 +1202,7 @@
   var CAT_EN = {'식당':'Food','비치클럽·바':'Beach club·Bar','카페':'Cafe','액티비티':'Activity'};
   var AREA_EN = {
     '울루와투':'Uluwatu','스미냑·짱구':'Seminyak·Canggu','우붓':'Ubud','누사페니다':'Nusa Penida','자카르타':'Jakarta',
+    '길리 트라왕안':'Gili Trawangan',
     '수쿰빗':'Sukhumvit','실롬·사톤':'Silom·Sathon','카오산':'Khaosan','아이콘시암':'ICONSIAM','차이나타운':'Chinatown',
     '시부야':'Shibuya','신주쿠':'Shinjuku','아사쿠사':'Asakusa','긴자':'Ginza'
   };
@@ -1724,9 +1725,10 @@
         {id:'st1', name:'자카르타 공항 호텔', nameEn:'Jakarta Airport Hotel',
          area:'자카르타', checkin:'2027-07-23', checkout:'2027-07-24',
          memo:'공항 픽업 · 조식 포함', memoEn:'Airport pickup · breakfast included'},
-        {id:'st2', name:'울루와투 클리프 빌라', nameEn:'Uluwatu Cliff Villa',
-         area:'울루와투', checkin:'2027-07-24', checkout:'2027-07-27',
-         memo:'예약번호 ULW-0724 · 조식 포함', memoEn:'Booking ULW-0724 · breakfast included'},
+        {id:'st_gili', name:'펄 오브 트라왕안', nameEn:'Pearl of Trawangan',
+         area:'길리 트라왕안', checkin:'2027-07-24', checkout:'2027-07-27',
+         memo:'티크 방갈로 · 조식 포함 · 예약 81667516 · ₩432,567 · 7/9 23:59까지 무료 취소 · 동쪽 비치프론트(항구·터틀포인트 도보)',
+         memoEn:'Teak bungalow · breakfast included · booking 81667516 · ₩432,567 · free cancellation until 9 Jul 23:59 · east beachfront, walk to harbour & Turtle Point'},
         {id:'st_ubud', name:'Pondok Kutuh Hidden Villa Ubud', nameEn:'Pondok Kutuh Hidden Villa Ubud',
          area:'우붓', checkin:'2027-07-27', checkout:'2027-07-30',
          memo:'디럭스 라이스 필드 뷰 · 프라이빗 풀 · 조식 2인 · ₩343,079 · 7/24 23:59까지 무료 취소 · Jl. Tirta Tawar, Kutuh Kaja',
@@ -1739,12 +1741,14 @@
          titleEn:'Dinner in downtown Jakarta', note:'카움 자카르타', noteEn:'Kaum Jakarta'},
         {id:'it3', date:'2027-07-24', time:'07:10', title:'자카르타 → 발리 (가루다)',
          titleEn:'Jakarta → Bali (Garuda)', note:'국내선은 별도 발권 (미정)', noteEn:'Domestic leg booked separately (TBD)'},
-        {id:'it4', date:'2027-07-24', time:'14:00', title:'울루와투 숙소 체크인',
-         titleEn:'Check in at the Uluwatu villa', note:'절벽 뷰 빌라', noteEn:'Cliff-view villa'},
-        {id:'it5', date:'2027-07-25', time:'17:30', title:'Single Fin 선셋 디너',
-         titleEn:'Single Fin sunset dinner', note:'선베드 + 디너 2인', noteEn:'Daybed + dinner for two'},
-        {id:'it6', date:'2027-07-26', time:'10:00', title:'우붓 이동 · Clear Cafe 브런치',
-         titleEn:'Move to Ubud · brunch at Clear Cafe', note:'정글 뷰 자리', noteEn:'Ask for a jungle-view table'},
+        {id:'it_gili_in', date:'2027-07-24', time:'14:00', title:'길리 트라왕안 숙소 체크인',
+         titleEn:'Check in at the Gili Trawangan resort', note:'펄 오브 트라왕안 · 예약 81667516 · 빠당바이 항구에서 스피드보트 1시간 30분 · 체크인 14:00 이후', noteEn:'Pearl of Trawangan · booking 81667516 · 1h 30m speedboat from Padang Bai · check-in from 14:00'},
+        {id:'it5', date:'2027-07-25', time:'10:00', title:'길리 자전거 섬 일주 · 터틀 포인트 스노클링',
+         titleEn:'Cycle around Gili T · snorkel at Turtle Point', note:'바다거북 스노클링 · 해변 카페', noteEn:'Sea turtles at Turtle Point · beach cafés'},
+        {id:'it6', date:'2027-07-26', time:'10:00', title:'길리 3섬 보트 호핑 · 나이트 마켓',
+         titleEn:'Three-island boat hop · night market', note:'메노·에어 섬 스노클링(또는 다이빙)', noteEn:'Snorkelling or diving around Meno and Air'},
+        {id:'it_gili_out', date:'2027-07-27', time:'12:00', title:'길리 숙소 체크아웃',
+         titleEn:'Check out of the Gili resort', note:'펄 오브 트라왕안 · 체크아웃 12:00 이전 · 배로 빠당바이 → 우붓 이동', noteEn:'Pearl of Trawangan · check-out by 12:00 · boat to Padang Bai, then drive to Ubud'},
         {id:'it_ubud_in', date:'2027-07-27', time:'14:00', title:'우붓 숙소 체크인',
          titleEn:'Check in at the Ubud villa', note:'Pondok Kutuh Hidden Villa Ubud · Jl. Tirta Tawar, Kutuh Kaja · 체크인 14:00~22:00', noteEn:'Pondok Kutuh Hidden Villa Ubud · Jl. Tirta Tawar, Kutuh Kaja · check-in 14:00–22:00'},
         {id:'it7', date:'2027-07-29', time:'08:00', title:'누사페니다 만타 투어 픽업',
@@ -1766,7 +1770,7 @@
       {
         id:'t_bali', title:'발리 여름휴가', titleEn:'Bali Summer Trip',
         country:'인도네시아', countryEn:'Indonesia', city:'발리', cityEn:'Bali',
-        route:'자카르타 · 울루와투 · 스미냑 · 우붓', routeEn:'Jakarta · Uluwatu · Seminyak · Ubud',
+        route:'자카르타 · 길리 트라왕안 · 우붓', routeEn:'Jakarta · Gili Trawangan · Ubud',
         start:'2027-07-23', end:'2027-08-02', companion:'adam',
         people:[{id:'jena', name:'제나', nameEn:'Jenna', ci:0},{id:'adam', name:'아담', nameEn:'Adam', ci:1}],
         currency:'IDR', rate:8.8,
@@ -2076,6 +2080,92 @@
       var hasItem = trip.itinerary.some(function(it){ return it && it.id === 'it_ubud_in'; });
       if(!hasItem) trip.itinerary.push(ubudCheckinItem());
       trip.migUbud = UBUD_MIGRATION;
+    });
+  }
+
+  /* ---------------- booked stay: Gili Trawangan (Pearl of Trawangan) ---------------- */
+  /* 2027-07-24~07-27 길리 3박이 실제로 예약 확정되어(2026-12-14, 예약 확정번호 81667516),
+     이미 저장된 여행에도 한 번만 숙소와 체크인·체크아웃 일정을 넣는다.
+     지출·커플 정산·핫플·메모와 사용자가 직접 고친 숙소·일정은 건드리지 않는다(trip.migGili). */
+  var GILI_MIGRATION = 1;
+  function giliStay(){
+    return {
+      id:'st_gili', name:'펄 오브 트라왕안', nameEn:'Pearl of Trawangan',
+      area:'길리 트라왕안', checkin:'2027-07-24', checkout:'2027-07-27',
+      memo:'티크 방갈로 · 조식 포함 · 예약 81667516 · ₩432,567 · 7/9 23:59까지 무료 취소 · 동쪽 비치프론트(항구·터틀포인트 도보)',
+      memoEn:'Teak bungalow · breakfast included · booking 81667516 · ₩432,567 · free cancellation until 9 Jul 23:59 · east beachfront, walk to harbour & Turtle Point'
+    };
+  }
+  function giliCheckinItem(){
+    return {
+      id:'it_gili_in', date:'2027-07-24', time:'14:00', title:'길리 트라왕안 숙소 체크인',
+      titleEn:'Check in at the Gili Trawangan resort',
+      note:'펄 오브 트라왕안 · 예약 81667516 · 빠당바이 항구에서 스피드보트 1시간 30분 · 체크인 14:00 이후',
+      noteEn:'Pearl of Trawangan · booking 81667516 · 1h 30m speedboat from Padang Bai · check-in from 14:00'
+    };
+  }
+  function giliCheckoutItem(){
+    return {
+      id:'it_gili_out', date:'2027-07-27', time:'12:00', title:'길리 숙소 체크아웃',
+      titleEn:'Check out of the Gili resort',
+      note:'펄 오브 트라왕안 · 체크아웃 12:00 이전 · 배로 빠당바이 → 우붓 이동',
+      noteEn:'Pearl of Trawangan · check-out by 12:00 · boat to Padang Bai, then drive to Ubud'
+    };
+  }
+  /* 같은 3박을 차지하던 샘플 울루와투 숙소 — 사용자가 이름·메모·날짜를 하나도 고치지 않은 샘플일 때만 길리 숙소로 바꾼다 */
+  function isUluwatuSampleStay(s){
+    if(!s || s.id !== 'st2') return false;
+    if(s.name && s.name !== '울루와투 클리프 빌라') return false;
+    if(s.nameEn && s.nameEn !== 'Uluwatu Cliff Villa') return false;
+    if(s.memo && s.memo !== '예약번호 ULW-0724 · 조식 포함') return false;
+    if(s.memoEn && s.memoEn !== 'Booking ULW-0724 · breakfast included') return false;
+    return s.checkin === '2027-07-24' && (s.checkout === '2027-07-27' || s.checkout === '2027-07-28');
+  }
+  function migrateGiliStay(){
+    state.trips.forEach(function(trip){
+      if(trip.id !== 't_bali' || trip.migGili === GILI_MIGRATION) return;
+      if(!Array.isArray(trip.stays)) trip.stays = [];
+      var at = -1;
+      trip.stays.forEach(function(s,i){ if(isUluwatuSampleStay(s)) at = i; });
+      var has = trip.stays.some(function(s){
+        return s && (s.id === 'st_gili' || /pearl\s*of\s*trawangan|펄\s*오브\s*트라왕안/i.test(s.name || ''));
+      });
+      if(!has){
+        if(at >= 0) trip.stays.splice(at, 1, giliStay());   /* 샘플 자리를 길리 숙소로 교체 */
+        else trip.stays.push(giliStay());
+      } else if(at >= 0){
+        trip.stays.splice(at, 1);                            /* 숙소는 이미 있으면 샘플만 걷어낸다 */
+      }
+      if(!Array.isArray(trip.itinerary)) trip.itinerary = [];
+      /* 손대지 않은 샘플 일정(울루와투 체크인·Single Fin·우붓 이동)만 실제 길리 동선으로 바꾼다 */
+      var hasIn = false, hasOut = false;
+      trip.itinerary.forEach(function(it){
+        if(!it) return;
+        if(it.id === 'it_gili_in') hasIn = true;
+        if(it.id === 'it_gili_out') hasOut = true;
+        if(it.id === 'it4' && it.date === '2027-07-24' && /울루와투\s*숙소\s*체크인/.test(it.title || '')){
+          var c = giliCheckinItem(); it.id = c.id; it.title = c.title; it.titleEn = c.titleEn; it.note = c.note; it.noteEn = c.noteEn;
+        }
+        if(it.id === 'it5' && it.date === '2027-07-25' && /single\s*fin/i.test(it.title || '')){
+          it.time = '10:00'; it.title = '길리 자전거 섬 일주 · 터틀 포인트 스노클링';
+          it.titleEn = 'Cycle around Gili T · snorkel at Turtle Point';
+          it.note = '바다거북 스노클링 · 해변 카페'; it.noteEn = 'Sea turtles at Turtle Point · beach cafés';
+        }
+        if(it.id === 'it6' && it.date === '2027-07-26' && /clear\s*cafe/i.test(it.title || '')){
+          it.time = '10:00'; it.title = '길리 3섬 보트 호핑 · 나이트 마켓';
+          it.titleEn = 'Three-island boat hop · night market';
+          it.note = '메노·에어 섬 스노클링(또는 다이빙)'; it.noteEn = 'Snorkelling or diving around Meno and Air';
+        }
+      });
+      trip.itinerary.forEach(function(it){ if(it && it.id === 'it_gili_in') hasIn = true; });
+      if(!hasIn) trip.itinerary.push(giliCheckinItem());
+      if(!hasOut) trip.itinerary.push(giliCheckoutItem());
+      /* 동선 표기는 손대지 않은 시드 그대로일 때만 맞춘다 */
+      if(trip.route === '자카르타 · 울루와투 · 스미냑 · 우붓'){
+        trip.route = '자카르타 · 길리 트라왕안 · 우붓';
+        trip.routeEn = 'Jakarta · Gili Trawangan · Ubud';
+      }
+      trip.migGili = GILI_MIGRATION;
     });
   }
 
@@ -3614,6 +3704,7 @@
   migrateDates();
   normalizeTrips();
   migrateUbudStay();
+  migrateGiliStay();
   if(!sharedLink) save();
   bind();
   if(bootShare()) return;
