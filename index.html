@@ -1203,12 +1203,14 @@
   var AREA_EN = {
     '울루와투':'Uluwatu','스미냑·짱구':'Seminyak·Canggu','우붓':'Ubud','누사페니다':'Nusa Penida','자카르타':'Jakarta',
     '길리 트라왕안':'Gili Trawangan',
+    '누사두아':'Nusa Dua',
     '수쿰빗':'Sukhumvit','실롬·사톤':'Silom·Sathon','카오산':'Khaosan','아이콘시암':'ICONSIAM','차이나타운':'Chinatown',
     '시부야':'Shibuya','신주쿠':'Shinjuku','아사쿠사':'Asakusa','긴자':'Ginza'
   };
   var AREA_CENTER = {
     '울루와투':[-8.8149,115.0884],'스미냑·짱구':[-8.6805,115.1520],'우붓':[-8.5072,115.2625],
     '누사페니다':[-8.7278,115.5444],'자카르타':[-6.1972,106.8280],
+    '누사두아':[-8.7955,115.2290],
     '수쿰빗':[13.7367,100.5600],'실롬·사톤':[13.7236,100.5340],'카오산':[13.7580,100.4970],
     '아이콘시암':[13.7263,100.5105],'차이나타운':[13.7400,100.5100],
     '시부야':[35.6595,139.7005],'신주쿠':[35.6938,139.7034],'아사쿠사':[35.7148,139.7967],'긴자':[35.6717,139.7650]
@@ -1722,9 +1724,10 @@
   var SEED_PLANS = {
     t_bali: {
       stays: [
-        {id:'st1', name:'자카르타 공항 호텔', nameEn:'Jakarta Airport Hotel',
+        {id:'st_jkt', name:'쉐라톤 자카르타 수카르노 하타 공항', nameEn:'Sheraton Jakarta Soekarno Hatta Airport',
          area:'자카르타', checkin:'2027-07-23', checkout:'2027-07-24',
-         memo:'공항 픽업 · 조식 포함', memoEn:'Airport pickup · breakfast included'},
+         memo:'가든 뷰 디럭스(킹베드) · 예약 98297193 · 22,000 본보이 포인트 · 공항 무료 셔틀 10분 · 플래티넘 혜택(무료 조식 2인/디너 코스)',
+         memoEn:'Garden View Deluxe (king bed) · booking 98297193 · 22,000 Bonvoy points · free airport shuttle, 10 min · Platinum perk (breakfast for two / dinner course)'},
         {id:'st_gili', name:'펄 오브 트라왕안', nameEn:'Pearl of Trawangan',
          area:'길리 트라왕안', checkin:'2027-07-24', checkout:'2027-07-27',
          memo:'티크 방갈로 · 조식 포함 · 예약 81667516 · ₩432,567 · 7/9 23:59까지 무료 취소 · 동쪽 비치프론트(항구·터틀포인트 도보)',
@@ -1732,11 +1735,15 @@
         {id:'st_ubud', name:'Pondok Kutuh Hidden Villa Ubud', nameEn:'Pondok Kutuh Hidden Villa Ubud',
          area:'우붓', checkin:'2027-07-27', checkout:'2027-07-30',
          memo:'디럭스 라이스 필드 뷰 · 프라이빗 풀 · 조식 2인 · ₩343,079 · 7/24 23:59까지 무료 취소 · Jl. Tirta Tawar, Kutuh Kaja',
-         memoEn:'Deluxe rice-field view · private pool · breakfast for two · ₩343,079 · free cancellation until 24 Jul 23:59 · Jl. Tirta Tawar, Kutuh Kaja'}
+         memoEn:'Deluxe rice-field view · private pool · breakfast for two · ₩343,079 · free cancellation until 24 Jul 23:59 · Jl. Tirta Tawar, Kutuh Kaja'},
+        {id:'st_nusa', name:'노보텔 발리 누사두아 호텔 & 레지던스', nameEn:'Novotel Bali Nusa Dua Hotel & Residences',
+         area:'누사두아', checkin:'2027-07-30', checkout:'2027-08-01',
+         memo:'조식 포함 · 예약 QWLPCPCW · IDR 3,241,287.5(약 ₩231,814) · 호텔 현장 결제 · Stay Plus 적용',
+         memoEn:'breakfast included · booking QWLPCPCW · IDR 3,241,287.5 (approx ₩231,814) · pay at hotel · Stay Plus applied'}
       ],
       itinerary: [
-        {id:'it1', date:'2027-07-23', time:'14:00', title:'자카르타 호텔 체크인',
-         titleEn:'Check in at the Jakarta hotel', note:'GA879 인천 10:35 → 자카르타 15:40 · 공항 픽업 기사 2번 게이트 미팅', noteEn:'GA879 Incheon 10:35 → Jakarta 15:40 · driver meets us at Terminal 2 gate'},
+        {id:'it_jkt_in', date:'2027-07-23', time:'14:00', title:'쉐라톤 자카르타 공항 체크인',
+         titleEn:'Check in at Sheraton Jakarta Airport', note:'GA879 인천 10:35 → 자카르타 15:40 · 공항 무료 셔틀 10분 · 예약 98297193 · 22,000 본보이 포인트 · 플래티넘 조식 2인·디너 코스', noteEn:'GA879 Incheon 10:35 → Jakarta 15:40 · free airport shuttle, 10 min · booking 98297193 · 22,000 Bonvoy points · Platinum breakfast for two & dinner course'},
         {id:'it2', date:'2027-07-23', time:'18:30', title:'자카르타 시내 디너',
          titleEn:'Dinner in downtown Jakarta', note:'카움 자카르타', noteEn:'Kaum Jakarta'},
         {id:'it3', date:'2027-07-24', time:'07:10', title:'자카르타 → 발리 (가루다)',
@@ -1755,8 +1762,14 @@
          titleEn:'Nusa Penida manta tour pickup', note:'보트 + 장비 + 가이드', noteEn:'Boat, gear and guide'},
         {id:'it8', date:'2027-07-30', time:'16:00', title:'Potato Head 비치클럽',
          titleEn:'Potato Head beach club', note:'선베드 2개 예약', noteEn:'2 daybeds booked'},
-        {id:'it9', date:'2027-08-01', time:'10:00', title:'발리 → 자카르타 · 출국',
-         titleEn:'Bali → Jakarta · departure', note:'GA878 자카르타 23:15 출국 → 인천 08-02 08:30 도착', noteEn:'GA878 departs Jakarta 23:15 → Incheon 08-02 08:30'}
+        {id:'it_nusa_in', date:'2027-07-30', time:'14:00', title:'누사두아 숙소 체크인',
+         titleEn:'Check in at the Nusa Dua hotel', note:'노보텔 발리 누사두아 · 예약 QWLPCPCW · 조식 포함 · 호텔 현장 결제 IDR 3,241,287.5(약 ₩231,814)', noteEn:'Novotel Bali Nusa Dua · booking QWLPCPCW · breakfast included · pay at hotel IDR 3,241,287.5 (approx ₩231,814)'},
+        {id:'it_nusa_out', date:'2027-08-01', time:'12:00', title:'누사두아 숙소 체크아웃',
+         titleEn:'Check out of the Nusa Dua hotel', note:'노보텔 발리 누사두아 · 체크아웃 12:00 · 짐바란으로 이동(차 40분)', noteEn:'Novotel Bali Nusa Dua · check-out by 12:00 · drive to Jimbaran (40 min)'},
+        {id:'it_jimbaran', date:'2027-08-01', time:'17:30', title:'짐바란 선셋 디너',
+         titleEn:'Jimbaran sunset dinner', note:'짐바란 해변 씨푸드 디너 · 선셋 보고 공항으로', noteEn:'Seafood dinner on Jimbaran beach · sunset, then the airport'},
+        {id:'it9', date:'2027-08-01', time:'20:00', title:'공항 이동 · 발리 출국',
+         titleEn:'Transfer to the airport · departure', note:'짐바란에서 은우라라이 공항 30분 · GA878 자카르타 23:15 출국 → 인천 08-02 08:30 도착', noteEn:'30 min from Jimbaran to Ngurah Rai · GA878 departs Jakarta 23:15 → Incheon 08-02 08:30'}
       ]
     }
   };
@@ -1770,11 +1783,11 @@
       {
         id:'t_bali', title:'발리 여름휴가', titleEn:'Bali Summer Trip',
         country:'인도네시아', countryEn:'Indonesia', city:'발리', cityEn:'Bali',
-        route:'자카르타 · 길리 트라왕안 · 우붓', routeEn:'Jakarta · Gili Trawangan · Ubud',
+        route:'자카르타 · 길리 트라왕안 · 우붓 · 누사두아', routeEn:'Jakarta · Gili Trawangan · Ubud · Nusa Dua',
         start:'2027-07-23', end:'2027-08-02', companion:'adam',
         people:[{id:'jena', name:'제나', nameEn:'Jenna', ci:0},{id:'adam', name:'아담', nameEn:'Adam', ci:1}],
         currency:'IDR', rate:8.8,
-        areas:['울루와투','스미냑·짱구','우붓','누사페니다','자카르타'],
+        areas:['울루와투','스미냑·짱구','우붓','누사페니다','누사두아','자카르타'],
         stays: seedPlan('t_bali').stays,
         itinerary: seedPlan('t_bali').itinerary,
         expenses:[
@@ -2166,6 +2179,160 @@
         trip.routeEn = 'Jakarta · Gili Trawangan · Ubud';
       }
       trip.migGili = GILI_MIGRATION;
+    });
+  }
+
+  /* ---------------- booked stay: Jakarta (Sheraton Jakarta Soekarno Hatta Airport) ---------------- */
+  /* 2027-07-23~07-24 자카르타 1박이 메리어트 본보이 22,000포인트로 예약 확정되어(예약 98297193),
+     저장된 여행에 남아 있던 샘플 '자카르타 공항 호텔'만 확정 숙소로 바꾸고 7/23 체크인 일정도 맞춘다.
+     지출·커플 정산·핫플·메모와 사용자가 직접 고친 숙소·일정은 건드리지 않는다(trip.migSheraton). */
+  var SHERATON_MIGRATION = 1;
+  function sheratonStay(){
+    return {
+      id:'st_jkt', name:'쉐라톤 자카르타 수카르노 하타 공항', nameEn:'Sheraton Jakarta Soekarno Hatta Airport',
+      area:'자카르타', checkin:'2027-07-23', checkout:'2027-07-24',
+      memo:'가든 뷰 디럭스(킹베드) · 예약 98297193 · 22,000 본보이 포인트 · 공항 무료 셔틀 10분 · 플래티넘 혜택(무료 조식 2인/디너 코스)',
+      memoEn:'Garden View Deluxe (king bed) · booking 98297193 · 22,000 Bonvoy points · free airport shuttle, 10 min · Platinum perk (breakfast for two / dinner course)'
+    };
+  }
+  function sheratonCheckinItem(){
+    return {
+      id:'it_jkt_in', date:'2027-07-23', time:'14:00', title:'쉐라톤 자카르타 공항 체크인',
+      titleEn:'Check in at Sheraton Jakarta Airport',
+      note:'GA879 인천 10:35 → 자카르타 15:40 · 공항 무료 셔틀 10분 · 예약 98297193 · 22,000 본보이 포인트 · 플래티넘 조식 2인·디너 코스',
+      noteEn:'GA879 Incheon 10:35 → Jakarta 15:40 · free airport shuttle, 10 min · booking 98297193 · 22,000 Bonvoy points · Platinum breakfast for two & dinner course'
+    };
+  }
+  function isSheratonStay(s){
+    return !!s && (s.id === 'st_jkt' || /sheraton/i.test(s.name || '') || /쉐라톤/.test(s.name || ''));
+  }
+  /* 같은 1박을 차지하던 샘플 '자카르타 공항 호텔' — 이름·메모·날짜를 하나도 고치지 않은 샘플일 때만 바꾼다 */
+  function isJakartaSampleStay(s){
+    if(!s || s.id !== 'st1') return false;
+    if(s.name && s.name !== '자카르타 공항 호텔') return false;
+    if(s.nameEn && s.nameEn !== 'Jakarta Airport Hotel') return false;
+    if(s.memo && s.memo !== '공항 픽업 · 조식 포함') return false;
+    if(s.memoEn && s.memoEn !== 'Airport pickup · breakfast included') return false;
+    return s.checkin === '2027-07-23' && s.checkout === '2027-07-24';
+  }
+  function migrateSheratonStay(){
+    state.trips.forEach(function(trip){
+      if(trip.id !== 't_bali' || trip.migSheraton === SHERATON_MIGRATION) return;
+      if(!Array.isArray(trip.stays)) trip.stays = [];
+      var has = trip.stays.some(isSheratonStay);
+      var at = -1;
+      trip.stays.forEach(function(s,i){ if(isJakartaSampleStay(s)) at = i; });
+      if(has){
+        if(at >= 0) trip.stays.splice(at, 1);            /* 확정 숙소가 이미 있으면 샘플만 걷어낸다 */
+      } else if(at >= 0){
+        trip.stays.splice(at, 1, sheratonStay());         /* 샘플 자리를 확정 숙소로 교체 */
+      } else {
+        /* 그 1박을 사용자가 넣은 다른 숙소가 이미 맡고 있으면 새로 넣지 않는다 */
+        var covered = trip.stays.some(function(s){
+          return s && s.checkin && s.checkout && s.checkin <= '2027-07-23' && s.checkout > '2027-07-23';
+        });
+        if(!covered) trip.stays.push(sheratonStay());
+      }
+      if(!Array.isArray(trip.itinerary)) trip.itinerary = [];
+      var hasItem = trip.itinerary.some(function(it){ return it && it.id === 'it_jkt_in'; });
+      var sampleItem = null;
+      trip.itinerary.forEach(function(it){
+        if(it && it.id === 'it1' && it.date === '2027-07-23' && /자카르타\s*호텔\s*체크인/.test(it.title || '')) sampleItem = it;
+      });
+      if(sampleItem && !hasItem){
+        /* 손대지 않은 샘플 체크인 일정을 그 자리에서 확정 숙소 체크인으로 */
+        var c = sheratonCheckinItem();
+        sampleItem.id = c.id; sampleItem.title = c.title; sampleItem.titleEn = c.titleEn;
+        sampleItem.note = c.note; sampleItem.noteEn = c.noteEn;
+      } else if(sampleItem){
+        trip.itinerary = trip.itinerary.filter(function(it){ return it !== sampleItem; });
+      } else if(!hasItem){
+        trip.itinerary.push(sheratonCheckinItem());
+      }
+      trip.migSheraton = SHERATON_MIGRATION;
+    });
+  }
+
+  /* ---------------- booked stay: Nusa Dua (Novotel Bali Nusa Dua) ---------------- */
+  /* 2027-07-30~08-01 누사두아 2박이 예약 확정되어(예약 QWLPCPCW, 호텔 현장 결제),
+     저장된 여행에도 한 번만 숙소와 체크인·체크아웃 일정을 넣는다. 마지막 날은 짐바란 선셋 디너 뒤
+     공항으로 가는 동선으로 맞춘다. 지출·커플 정산·핫플·메모와 사용자가 직접 고친 숙소·일정은 건드리지 않는다(trip.migNovotel). */
+  var NOVOTEL_MIGRATION = 1;
+  function novotelStay(){
+    return {
+      id:'st_nusa', name:'노보텔 발리 누사두아 호텔 & 레지던스', nameEn:'Novotel Bali Nusa Dua Hotel & Residences',
+      area:'누사두아', checkin:'2027-07-30', checkout:'2027-08-01',
+      memo:'조식 포함 · 예약 QWLPCPCW · IDR 3,241,287.5(약 ₩231,814) · 호텔 현장 결제 · Stay Plus 적용',
+      memoEn:'breakfast included · booking QWLPCPCW · IDR 3,241,287.5 (approx ₩231,814) · pay at hotel · Stay Plus applied'
+    };
+  }
+  function novotelCheckinItem(){
+    return {
+      id:'it_nusa_in', date:'2027-07-30', time:'14:00', title:'누사두아 숙소 체크인',
+      titleEn:'Check in at the Nusa Dua hotel',
+      note:'노보텔 발리 누사두아 · 예약 QWLPCPCW · 조식 포함 · 호텔 현장 결제 IDR 3,241,287.5(약 ₩231,814)',
+      noteEn:'Novotel Bali Nusa Dua · booking QWLPCPCW · breakfast included · pay at hotel IDR 3,241,287.5 (approx ₩231,814)'
+    };
+  }
+  function novotelCheckoutItem(){
+    return {
+      id:'it_nusa_out', date:'2027-08-01', time:'12:00', title:'누사두아 숙소 체크아웃',
+      titleEn:'Check out of the Nusa Dua hotel',
+      note:'노보텔 발리 누사두아 · 체크아웃 12:00 · 짐바란으로 이동(차 40분)',
+      noteEn:'Novotel Bali Nusa Dua · check-out by 12:00 · drive to Jimbaran (40 min)'
+    };
+  }
+  function jimbaranItem(){
+    return {
+      id:'it_jimbaran', date:'2027-08-01', time:'17:30', title:'짐바란 선셋 디너',
+      titleEn:'Jimbaran sunset dinner',
+      note:'짐바란 해변 씨푸드 디너 · 선셋 보고 공항으로',
+      noteEn:'Seafood dinner on Jimbaran beach · sunset, then the airport'
+    };
+  }
+  function departureItem(){
+    return {
+      id:'it9', date:'2027-08-01', time:'20:00', title:'공항 이동 · 발리 출국',
+      titleEn:'Transfer to the airport · departure',
+      note:'짐바란에서 은우라라이 공항 30분 · GA878 자카르타 23:15 출국 → 인천 08-02 08:30 도착',
+      noteEn:'30 min from Jimbaran to Ngurah Rai · GA878 departs Jakarta 23:15 → Incheon 08-02 08:30'
+    };
+  }
+  function isNovotelStay(s){
+    return !!s && (s.id === 'st_nusa' || /novotel/i.test(s.name || '') || /노보텔/.test(s.name || ''));
+  }
+  function migrateNovotelStay(){
+    state.trips.forEach(function(trip){
+      if(trip.id !== 't_bali' || trip.migNovotel === NOVOTEL_MIGRATION) return;
+      if(!Array.isArray(trip.stays)) trip.stays = [];
+      if(!trip.stays.some(isNovotelStay)){
+        /* 그 2박을 사용자가 넣은 다른 숙소가 이미 맡고 있으면 새로 넣지 않는다 */
+        var covered = trip.stays.some(function(s){
+          return s && s.checkin && s.checkout && s.checkin <= '2027-07-30' && s.checkout > '2027-07-30';
+        });
+        if(!covered) trip.stays.push(novotelStay());
+      }
+      if(!Array.isArray(trip.itinerary)) trip.itinerary = [];
+      var hasIn = false, hasOut = false, hasJb = false;
+      trip.itinerary.forEach(function(it){
+        if(!it) return;
+        if(it.id === 'it_nusa_in') hasIn = true;
+        if(it.id === 'it_nusa_out') hasOut = true;
+        if(it.id === 'it_jimbaran') hasJb = true;
+        /* 손대지 않은 샘플 출국 일정(08.01 10:00)만 저녁 출국 동선으로 맞춘다 */
+        if(it.id === 'it9' && it.date === '2027-08-01' && /^발리\s*→\s*자카르타/.test(it.title || '')){
+          var d = departureItem();
+          it.time = d.time; it.title = d.title; it.titleEn = d.titleEn; it.note = d.note; it.noteEn = d.noteEn;
+        }
+      });
+      if(!hasIn) trip.itinerary.push(novotelCheckinItem());
+      if(!hasOut) trip.itinerary.push(novotelCheckoutItem());
+      if(!hasJb) trip.itinerary.push(jimbaranItem());
+      if(trip.route === '자카르타 · 길리 트라왕안 · 우붓'){
+        trip.route = '자카르타 · 길리 트라왕안 · 우붓 · 누사두아';
+        trip.routeEn = 'Jakarta · Gili Trawangan · Ubud · Nusa Dua';
+      }
+      trip.migNovotel = NOVOTEL_MIGRATION;
     });
   }
 
@@ -3705,6 +3872,8 @@
   normalizeTrips();
   migrateUbudStay();
   migrateGiliStay();
+  migrateSheratonStay();
+  migrateNovotelStay();
   if(!sharedLink) save();
   bind();
   if(bootShare()) return;
