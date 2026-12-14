@@ -1725,8 +1725,12 @@
          area:'자카르타', checkin:'2027-07-23', checkout:'2027-07-24',
          memo:'공항 픽업 · 조식 포함', memoEn:'Airport pickup · breakfast included'},
         {id:'st2', name:'울루와투 클리프 빌라', nameEn:'Uluwatu Cliff Villa',
-         area:'울루와투', checkin:'2027-07-24', checkout:'2027-07-28',
-         memo:'예약번호 ULW-0724 · 조식 포함', memoEn:'Booking ULW-0724 · breakfast included'}
+         area:'울루와투', checkin:'2027-07-24', checkout:'2027-07-27',
+         memo:'예약번호 ULW-0724 · 조식 포함', memoEn:'Booking ULW-0724 · breakfast included'},
+        {id:'st_ubud', name:'Pondok Kutuh Hidden Villa Ubud', nameEn:'Pondok Kutuh Hidden Villa Ubud',
+         area:'우붓', checkin:'2027-07-27', checkout:'2027-07-30',
+         memo:'디럭스 라이스 필드 뷰 · 프라이빗 풀 · 조식 2인 · ₩343,079 · 7/24 23:59까지 무료 취소 · Jl. Tirta Tawar, Kutuh Kaja',
+         memoEn:'Deluxe rice-field view · private pool · breakfast for two · ₩343,079 · free cancellation until 24 Jul 23:59 · Jl. Tirta Tawar, Kutuh Kaja'}
       ],
       itinerary: [
         {id:'it1', date:'2027-07-23', time:'14:00', title:'자카르타 호텔 체크인',
@@ -2030,6 +2034,35 @@
         trip.end = NEW_TRIP_END;
       }
       trip.mig = DATE_MIGRATION;
+    });
+  }
+
+  /* ---------------- booked stay: Ubud (Pondok Kutuh Hidden Villa) ---------------- */
+  /* 2027-07-27~07-30 우붓 3박이 실제로 예약 확정되어(2026-12-14),
+     이미 저장된 여행에도 한 번만 숙소를 넣는다. 지출·핫플·메모는 건드리지 않고,
+     이미・이름이 같거나 사용자가 지운 뒤에는 다시 넣지 않는다(trip.migUbud). */
+  var UBUD_MIGRATION = 1;
+  function ubudStay(){
+    return {
+      id:'st_ubud', name:'Pondok Kutuh Hidden Villa Ubud', nameEn:'Pondok Kutuh Hidden Villa Ubud',
+      area:'우붓', checkin:'2027-07-27', checkout:'2027-07-30',
+      memo:'디럭스 라이스 필드 뷰 · 프라이빗 풀 · 조식 2인 · ₩343,079 · 7/24 23:59까지 무료 취소 · Jl. Tirta Tawar, Kutuh Kaja',
+      memoEn:'Deluxe rice-field view · private pool · breakfast for two · ₩343,079 · free cancellation until 24 Jul 23:59 · Jl. Tirta Tawar, Kutuh Kaja'
+    };
+  }
+  function migrateUbudStay(){
+    state.trips.forEach(function(trip){
+      if(trip.id !== 't_bali' || trip.migUbud === UBUD_MIGRATION) return;
+      if(!Array.isArray(trip.stays)) trip.stays = [];
+      var has = trip.stays.some(function(s){ return s && (s.id === 'st_ubud' || /pondok\s*kutuh/i.test(s.name || '')); });
+      if(!has){
+        /* 샘플 울루와투 숙소가 우붓 체크인이 있는 7/28까지 겹치면 체크아웃을 7/27로 당긴다(샘플 st2만) */
+        trip.stays.forEach(function(s){
+          if(s && s.id === 'st2' && s.checkout === '2027-07-28' && s.checkin < '2027-07-27') s.checkout = '2027-07-27';
+        });
+        trip.stays.push(ubudStay());
+      }
+      trip.migUbud = UBUD_MIGRATION;
     });
   }
 
@@ -3567,6 +3600,7 @@
   }
   migrateDates();
   normalizeTrips();
+  migrateUbudStay();
   if(!sharedLink) save();
   bind();
   if(bootShare()) return;
