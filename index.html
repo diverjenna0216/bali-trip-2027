@@ -2043,7 +2043,7 @@
   /* 2027-07-27~07-30 우붓 3박이 실제로 예약 확정되어(2026-12-14),
      이미 저장된 여행에도 한 번만 숙소를 넣는다. 지출·핫플·메모는 건드리지 않고,
      이미・이름이 같거나 사용자가 지운 뒤에는 다시 넣지 않는다(trip.migUbud). */
-  var UBUD_MIGRATION = 1;
+  var UBUD_MIGRATION = 2;   /* 2: 체크인 일정까지 같이 넣는 버전(앱을 한 번 연 뒤에도 한 번 더 돌게) */
   function ubudStay(){
     return {
       id:'st_ubud', name:'Pondok Kutuh Hidden Villa Ubud', nameEn:'Pondok Kutuh Hidden Villa Ubud',
