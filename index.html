@@ -532,6 +532,14 @@
   .sheet-sub{font-size:11.5px;font-weight:600;color:#7C8983;margin:-4px 0 10px;line-height:1.5;letter-spacing:-.2px}
   .pick-bar{display:flex;align-items:center;gap:6px;margin-bottom:8px}
   .mini-btn{font-size:11px;font-weight:800;color:#0E5A46;background:#E7F1EB;border-radius:8px;padding:5px 9px}
+  /* companion-link sheet */
+  .link-row{display:flex;align-items:center;gap:10px;padding:11px 12px;margin-bottom:8px;
+            background:#F4F2EA;border:1px solid #E7E3D6;border-radius:12px}
+  .link-row .lr-main{min-width:0;flex:1}
+  .link-row .lr-main b{display:block;font-size:12px;font-weight:800;letter-spacing:-.2px;color:#25332E}
+  .link-row .lr-main span{display:block;font-size:10px;font-weight:600;color:#8A958F;margin-top:3px;
+            overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.1px}
+  .link-row .mini-btn{flex:none;padding:7px 11px}
   .pick-count{margin-left:auto;font-size:11px;font-weight:800;color:#8A958F}
   .pick-list{max-height:40vh;overflow:auto;border:1px solid #EFECE2;border-radius:12px;margin-bottom:12px}
   .pick-row{display:flex;align-items:flex-start;gap:9px;padding:10px 11px;border-top:1px solid #F3F1EA}
@@ -1119,6 +1127,28 @@
   </div>
 </div>
 
+<!-- ================= SHEET: COMPANION LINK ================= -->
+<div class="sheet-wrap" id="sheetLink">
+  <div class="scrim" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <h3 data-i18n="companionLink">동행자 링크</h3>
+      <button class="x" data-close aria-label="close">✕</button>
+    </div>
+    <p class="sheet-sub" data-i18n="linkSub">같은 여행을 원하는 언어로 열 수 있는 링크예요.</p>
+    <div class="link-row">
+      <div class="lr-main"><b data-i18n="linkKoRow">한국어 화면</b><span id="linkKoUrl"></span></div>
+      <button class="mini-btn" data-link-copy="ko"><span data-i18n="linkCopy">복사</span></button>
+    </div>
+    <div class="link-row">
+      <div class="lr-main"><b data-i18n="linkEnRow">English 화면</b><span id="linkEnUrl"></span></div>
+      <button class="mini-btn" data-link-copy="en"><span data-i18n="linkCopy">복사</span></button>
+    </div>
+    <p class="sheet-sub" style="margin-top:2px" data-i18n="linkNote">링크를 연 사람의 언어도 함께 바뀌어요.</p>
+  </div>
+</div>
+
 <!-- ================= SHEET: STAY ================= -->
 <div class="sheet-wrap" id="sheetStay">
   <div class="scrim" data-close></div>
@@ -1245,6 +1275,49 @@
   var WD_KO = ['일','월','화','수','목','금','토'];
   var WD_EN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   var MONTH_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var MON3 = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  /* ---------- Korean → English for saved records ----------
+     What is saved in a browser is whatever was typed, usually Korean. Nothing in
+     storage is rewritten: when the screen is in EN, a record without its own
+     English field is shown through this dictionary — first every pair the seed
+     data already carries, then the extras below — so an older save reads in
+     English too and KR still shows the Korean original. */
+  var EN_EXTRA = {
+    '숙소':'Stay', '기타':'Other', '나':'Me', '여행':'Trip', '기타 지역':'Other',
+    '제나':'Jenna', '아담':'Adam', '지아':'Jia',
+    '조식':'Breakfast', '조식 포함':'Breakfast included',
+    '공항':'Airport', '체크인':'Check-in', '체크아웃':'Check-out'
+  };
+  var EN_DICT = null;
+  function enDictBuild(){
+    var d = {};
+    function pair(k, v){
+      if(!k || !v) return;
+      k = String(k).trim(); v = String(v).trim();
+      if(k && k !== v) d[k] = v;
+    }
+    try{
+      seedTrips().forEach(function(tr){
+        pair(tr.title, tr.titleEn); pair(tr.route, tr.routeEn);
+        pair(tr.country, tr.countryEn); pair(tr.city, tr.cityEn);
+        (tr.people||[]).forEach(function(p){ pair(p.name, p.nameEn); });
+        (tr.stays||[]).forEach(function(s){ pair(s.name, s.nameEn); pair(s.memo, s.memoEn); });
+        (tr.itinerary||[]).forEach(function(it){ pair(it.title, it.titleEn); pair(it.note, it.noteEn); });
+        (tr.expenses||[]).forEach(function(e){ pair(e.title, e.titleEn); pair(e.note, e.noteEn); });
+        (tr.places||[]).forEach(function(p){ pair(p.name, p.nameEn); pair(p.memo, p.memoEn); });
+      });
+    }catch(e){}
+    Object.keys(EN_EXTRA).forEach(function(k){ d[k] = EN_EXTRA[k]; });
+    EN_DICT = d;
+    return d;
+  }
+  function enOf(s){
+    if(!s) return '';
+    var k = String(s).trim();
+    if(!EN_DICT) enDictBuild();
+    return EN_DICT[k] || '';
+  }
 
   var ICON = {
     fork:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3v5.5a2.2 2.2 0 0 0 4.4 0V3"/><path d="M10.2 10.7V21"/><path d="M17.6 3.2c-1.5 1.6-2.2 3.6-2.2 5.6 0 1.8.6 3 1.9 3.9V21"/></svg>',
@@ -1269,7 +1342,7 @@
   /* ---------------- i18n ---------------- */
   var I18N = {
     ko:{
-      appTitle:'여행장부', addTrip:'새 여행 추가', addExpense:'지출 추가',
+      appTitle:'여행장부', addTrip:'새 여행 추가', addExpense:'지출 추가', addExpenseTitle:'지출 추가',
       hubCrumb:'TRIP LEDGER', hubTitle:'내 여행',
       hubSub:'여행마다 장부와 핫플을 따로 모아요', hubFoot:'TRIP LEDGER · JENNA',
       statAll:'전체 여행', statUpcoming:'예정', statPast:'다녀온', filterAll:'전체',
@@ -1287,6 +1360,9 @@
       errPeople:'참여자를 한 명 이상 입력해 주세요', tripAdded:'여행을 추가했어요',
       backTrips:'전체 여행',
       companionLink:'동행자 링크', linkCopied:'동행자 링크를 복사했어요',
+      linkSub:'같은 여행을 원하는 언어로 열 수 있는 링크예요. 영어 링크를 보내면 받은 사람 화면이 바로 영어로 열려요.',
+      linkKoRow:'한국어 화면', linkEnRow:'English 화면', linkCopy:'복사',
+      linkNote:'링크를 연 사람의 언어도 함께 바뀌어요. 화면 위 KR·EN 버튼으로 언제든 돌아갈 수 있어요.',
       tabHome:'홈', tabPlan:'일정', tabPlaces:'핫플', tabExpenses:'지출', tabSettle:'정산',
       planTitle:'일정', planSub:'숙소와 하루하루 일정을 한 장에 모아봐요',
       stayPlanTitle:'숙소 · 일정',
@@ -1364,14 +1440,14 @@
       mapNoCoords:'좌표가 없는 {n}곳은 지도에 못 올렸어요. 지도 링크를 넣어 주세요'
     },
     en:{
-      appTitle:'Trip Ledger', addTrip:'New trip', addExpense:'Add expense',
+      appTitle:'Trip Ledger', addTrip:'New trip', addExpense:'Add expense', addExpenseTitle:'Add expense',
       hubCrumb:'TRIP LEDGER', hubTitle:'My trips',
       hubSub:'A ledger and spot list for every trip', hubFoot:'TRIP LEDGER · JENNA',
       statAll:'Trips', statUpcoming:'Upcoming', statPast:'Done', filterAll:'All',
       filterUpcoming:'Upcoming', filterPast:'Past trips',
       emptyTrips:'No trips yet. Add your first one.',
       expCount:'{n} expenses', spotsCount:'{n} spots',
-      statusPast:'Past trip', inTrip:'On the trip', dday:'D-{n}',
+      statusPast:'Past trip', inTrip:'On the trip', dday:'in {n} days',
       withAdam:'with Adam', withFriends:'with friends', withFamily:'with family',
       newTrip:'New trip', fTripTitle:'Trip title', phTripTitle:'e.g. Bali Summer Trip',
       fPlace:'Country · city', phCity:'e.g. Thailand · Bangkok', fPeriod:'Dates', fCompanion:'With',
@@ -1382,6 +1458,9 @@
       errPeople:'Please enter at least one name', tripAdded:'Trip added',
       backTrips:'All trips',
       companionLink:'Companion link', linkCopied:'Companion link copied',
+      linkSub:'A link to the same trip in either language. Send the English one and it opens straight in English.',
+      linkKoRow:'Korean', linkEnRow:'English', linkCopy:'Copy',
+      linkNote:'It also switches the language for whoever opens it — the KR / EN buttons switch back any time.',
       tabHome:'Home', tabPlan:'Plan', tabPlaces:'Places', tabExpenses:'Spend', tabSettle:'Settle',
       planTitle:'Plan', planSub:'Stays and every day of the trip, in one place',
       stayPlanTitle:'Stays & plan',
@@ -1482,13 +1561,20 @@
   function addDays(k, n){ var d = parseKey(k); d.setDate(d.getDate()+n); return keyOf(d); }
   function diffDays(a, b){ return Math.round((parseKey(a)-parseKey(b))/86400000); }
   function dnum(k){ return String(k).replace(/-/g,'.'); }
-  function fmtRange(s, e){ return dnum(s)+' - '+String(e).slice(5).replace('-','.'); }
+  function fmtRange(s, e){
+    if(state.lang==='en'){
+      var a = String(s).split('-'), b = String(e).split('-');
+      var out = MON3[+a[1]-1]+' '+parseInt(a[2],10)+' – '+MON3[+b[1]-1]+' '+parseInt(b[2],10);
+      return out+', '+a[0];
+    }
+    return dnum(s)+' - '+String(e).slice(5).replace('-','.');
+  }
   function nightsLabel(trip){
     var n = diffDays(trip.end, trip.start);
     return t('nights', {n:n, m:n+1});
   }
   function weekdayOfKey(k){ return state.lang==='ko' ? WD_KO[parseKey(k).getDay()] : WD_EN[parseKey(k).getDay()]; }
-  function md(k){ var p = String(k).split('-'); return p[1]+'.'+p[2]; }
+  function md(k){ var p = String(k).split('-'); return state.lang==='en' ? (MON3[+p[1]-1]+' '+parseInt(p[2],10)) : (p[1]+'.'+p[2]); }
   function tripDates(trip){
     var out = [], d = parseKey(trip.start), end = parseKey(trip.end), guard = 0;
     while(d <= end && guard < 400){ out.push(keyOf(d)); d.setDate(d.getDate()+1); guard++; }
@@ -1496,10 +1582,16 @@
     return out;
   }
   /* ---------- stays & itinerary helpers ---------- */
-  function stayNameOf(s){ return state.lang==='en' && s.nameEn ? s.nameEn : (s.name || ''); }
-  function stayMemoOf(s){ return state.lang==='en' && s.memoEn ? s.memoEn : (s.memo || ''); }
-  function itemTitleOf(it){ return state.lang==='en' && it.titleEn ? it.titleEn : (it.title || ''); }
-  function itemNoteOf(it){ return state.lang==='en' && it.noteEn ? it.noteEn : (it.note || ''); }
+  /* EN mode shows the English field when a record has one; when an older save
+     only carries the Korean text, the dictionary above supplies the English. */
+  function enText(kr, en){
+    if(state.lang==='en') return en || enOf(kr) || kr || '';
+    return kr || en || '';
+  }
+  function stayNameOf(s){ return enText(s.name, s.nameEn); }
+  function stayMemoOf(s){ return enText(s.memo, s.memoEn); }
+  function itemTitleOf(it){ return enText(it.title, it.titleEn); }
+  function itemNoteOf(it){ return enText(it.note, it.noteEn); }
   function stayNights(s){ var n = diffDays(s.checkout, s.checkin); return n > 0 ? n : 1; }
   function plural(n, one, many){ return n+' '+(n===1 ? one : many); }
   function nightsText(n){
@@ -1558,8 +1650,8 @@
     return '<div class="stay-line"><span class="mini-badge out">'+esc(t('checkoutBadge'))+'</span>'
       + '<b>'+esc(stayNameOf(s))+'</b></div>';
   }
-  function areaName(a){ return state.lang==='ko' ? a : (AREA_EN[a]||a); }
-  function catName(c){ return state.lang==='ko' ? c : (CAT_EN[c]||c); }
+  function areaName(a){ return state.lang==='ko' ? a : (AREA_EN[a] || enOf(a) || a); }
+  function catName(c){ return state.lang==='ko' ? c : (CAT_EN[c] || enOf(c) || c); }
   function fmtRate(v){ return v >= Math.round(v) && v >= 100 ? nf(v) : String(v); }
 
   function curTrip(){
@@ -1572,15 +1664,22 @@
     for(var i=0;i<trip.people.length;i++){ if(trip.people[i].id===id) return trip.people[i]; }
     return null;
   }
-  function pName(p){ if(!p) return ''; return state.lang==='en' ? (p.nameEn||p.name||'') : (p.name||p.nameEn||''); }
+  function pName(p){ if(!p) return ''; return enText(p.name, p.nameEn); }
   function whoName(id, trip){ return pName(personById(id, trip)) || '—'; }
   function pCls(p){ return 'w'+((p && typeof p.ci==='number' ? p.ci : 0) % 4); }
   function pickLabel(p){ return state.lang==='ko' ? (pName(p)+' PICK') : (pName(p)+"'s PICK"); }
   function peopleLine(trip){ return trip.people.map(pName).join(' & '); }
-  function tripTitle(trip){ return state.lang==='en' ? (trip.titleEn||trip.title) : (trip.title||trip.titleEn||''); }
-  function tripRoute(trip){ return state.lang==='en' ? (trip.routeEn||trip.route||'') : (trip.route||trip.routeEn||''); }
-  function countryName(trip){ return state.lang==='en' ? (trip.countryEn||trip.country||'') : (trip.country||trip.countryEn||''); }
-  function cityName(trip){ return state.lang==='en' ? (trip.cityEn||trip.city||'') : (trip.city||trip.cityEn||''); }
+  function tripTitle(trip){ return enText(trip.title, trip.titleEn); }
+  function tripRoute(trip){ return enText(trip.route, trip.routeEn); }
+  function countryName(trip){ return enText(trip.country, trip.countryEn); }
+  function cityName(trip){ return enText(trip.city, trip.cityEn); }
+  /* both languages of the trip header, for a share payload built to be opened
+     either way */
+  function titleEnOf(trip){ return trip.titleEn || enOf(trip.title) || trip.title || ''; }
+  function titleKoOf(trip){ return trip.title || trip.titleEn || ''; }
+  function areaLineKo(trip){ return [trip.country, trip.city].filter(Boolean).join(' · '); }
+  function areaLineEn(trip){ return [trip.countryEn || enOf(trip.country) || trip.country,
+                                      trip.cityEn || enOf(trip.city) || trip.city].filter(Boolean).join(' · '); }
   function companionLabel(trip){
     if(trip.companion==='adam') return t('withAdam');
     if(trip.companion==='family') return t('withFamily');
@@ -1714,9 +1813,9 @@
     if(la === 0 && ln === 0) return null;
     return [la, ln];
   }
-  function memoOf(p){ return state.lang==='en' && p.memoEn ? p.memoEn : (p.memo || ''); }
-  function titleOf(e){ return state.lang==='en' && e.titleEn ? e.titleEn : e.title; }
-  function noteOf(e){ return state.lang==='en' && e.noteEn ? e.noteEn : e.note; }
+  function memoOf(p){ return enText(p.memo, p.memoEn); }
+  function titleOf(e){ return enText(e.title, e.titleEn); }
+  function noteOf(e){ return enText(e.note, e.noteEn); }
 
   /* ---------------- seed data ---------------- */
   /* sample stays / itinerary: used for the Bali seed and for older saves that
@@ -2502,6 +2601,7 @@
   /* ---------------- i18n apply ---------------- */
   function applyI18n(){
     document.documentElement.lang = state.lang;
+    document.title = state.lang==='en' ? 'Trip Ledger' : '여행장부 · Trip Ledger';
     $$('[data-i18n]').forEach(function(el){ el.textContent = t(el.dataset.i18n); });
     $$('[data-ph]').forEach(function(el){ el.placeholder = t(el.dataset.ph); });
     var lb = $('#tripLinkBtn');
@@ -3223,6 +3323,13 @@
     $('#rateInput').value = trip.rate;
     openSheet('sheetRate');
   }
+  function openLinkSheet(){
+    var trip = curTrip();
+    if(!trip) return;
+    $('#linkKoUrl').textContent = tripLink(trip, 'ko');
+    $('#linkEnUrl').textContent = tripLink(trip, 'en');
+    openSheet('sheetLink');
+  }
   function openTripSheet(){
     formState.comp = 'adam';
     $('#trTitle').value = ''; $('#trCity').value = '';
@@ -3515,8 +3622,9 @@
     });
     return hit;
   }
-  function tripLink(trip){
-    return location.origin + location.pathname + '?trip=' + encodeURIComponent(tripSlug(trip));
+  function tripLink(trip, lang){
+    var l = (lang==='en' || lang==='ko') ? lang : state.lang;
+    return location.origin + location.pathname + '?trip=' + encodeURIComponent(tripSlug(trip)) + '&lang=' + l;
   }
   function bootTripLink(raw){
     if(!raw) return false;
@@ -3592,21 +3700,26 @@
   }
   function buildShareData(trip, spots, comment){
     return {
-      t: tripTitle(trip),
+      t: titleKoOf(trip),
+      te: titleEnOf(trip),
       d: fmtRange(trip.start, trip.end),
-      a: [countryName(trip), cityName(trip)].filter(Boolean).join(' · '),
+      a: areaLineKo(trip),
+      ae: areaLineEn(trip),
       c: (comment||'').slice(0,120),
       p: spots.map(function(p){
         var c = placeCoords(p, trip) || [];
         return [p.name, areaName(p.area), catName(p.cat),
                 c.length ? round6(c[0]) : null, c.length ? round6(c[1]) : null,
-                (memoOf(p)||'').slice(0,90)];
+                (memoOf(p)||'').slice(0,90),
+                p.area || '', p.cat || '',
+                (p.memoEn || enOf(p.memo) || '').slice(0,90)];
       })
     };
   }
   function shareUrl(){
     if(!state.shareData) return '';
-    return location.origin + location.pathname + '?share=' + b64urlEncode(JSON.stringify(state.shareData));
+    return location.origin + location.pathname + '?share=' + b64urlEncode(JSON.stringify(state.shareData))
+      + '&lang=' + (state.lang==='en' ? 'en' : 'ko');
   }
 
   /* ---------------- share: pick sheet ---------------- */
@@ -3662,9 +3775,10 @@
   function renderShareView(){
     var d = state.shareData;
     if(!d) return;
+    var en = state.lang === 'en';
     document.body.classList.add('share-mode');
-    $('#shareCrumb').textContent = (d.a || '').toUpperCase();
-    $('#shareTitle').textContent = d.t || '';
+    $('#shareCrumb').textContent = ((en && d.ae ? d.ae : d.a) || '').toUpperCase();
+    $('#shareTitle').textContent = (en && d.te ? d.te : d.t) || '';
     $('#shareComment').textContent = d.c || '';
     $('#shareComment').style.display = d.c ? '' : 'none';
     $('#shareBy').textContent = t('shareCount', {n:d.p.length});
@@ -3673,6 +3787,12 @@
     var rows = Array.isArray(d.p) ? d.p : [];
     $('#shareList').innerHTML = rows.length ? rows.map(function(r, i){
       var name = r[0], area = r[1], cat = r[2], lat = r[3], lng = r[4], memo = r[5];
+      /* links made before both languages were stored carry only one of each */
+      if(state.lang === 'en'){
+        area = r[6] ? areaName(r[6]) : areaName(area);
+        cat = r[7] ? catName(r[7]) : catName(cat);
+        memo = r[8] || memo;
+      }
       var gurl = (lat!=null && lng!=null) ? 'https://www.google.com/maps/search/?api=1&query='+lat+','+lng : '';
       return '<div class="share-card">'
         + '<div class="sc-num">'+(i+1)+'</div>'
@@ -3739,13 +3859,18 @@
   function shareText(){
     var d = state.shareData;
     if(!d) return '';
-    var lines = ['['+d.t+']'];
-    lines.push(d.d + (d.a ? ' · '+d.a : ''));
+    var en = state.lang === 'en';
+    var lines = ['['+((en && d.te) ? d.te : d.t)+']'];
+    var areaLine = (en && d.ae) ? d.ae : d.a;
+    lines.push(d.d + (areaLine ? ' · '+areaLine : ''));
     if(d.c) lines.push(d.c);
     lines.push('');
     d.p.forEach(function(r, i){
-      lines.push((i+1)+'. '+r[0]+' ('+r[1]+' · '+r[2]+')');
-      if(r[5]) lines.push('   '+r[5]);
+      var memo = (en && r[8]) ? r[8] : r[5];
+      var area = en ? areaName(r[6] || r[1]) : r[1];
+      var cat = en ? catName(r[7] || r[2]) : r[2];
+      lines.push((i+1)+'. '+r[0]+' ('+area+' · '+cat+')');
+      if(memo) lines.push('   '+memo);
       if(r[3]!=null && r[4]!=null) lines.push('   https://www.google.com/maps/search/?api=1&query='+r[3]+','+r[4]);
     });
     lines.push('');
@@ -3793,11 +3918,17 @@
       else { lastBrandTap = now; }
     });
 
-    /* copy the companion link for the open trip */
-    $('#tripLinkBtn').addEventListener('click', function(){
-      var trip = curTrip();
-      if(!trip) return;
-      copyText(tripLink(trip)).then(function(ok){ toast(ok ? t('linkCopied') : t('copyFail')); });
+    /* companion link: Korean or English screen */
+    $('#tripLinkBtn').addEventListener('click', openLinkSheet);
+    $$('[data-link-copy]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var trip = curTrip();
+        if(!trip) return;
+        copyText(tripLink(trip, b.dataset.linkCopy)).then(function(ok){
+          if(ok) closeAllSheets();
+          toast(ok ? t('linkCopied') : t('copyFail'));
+        });
+      });
     });
 
     $('#quickAdd').addEventListener('click', openExpense);
@@ -4011,11 +4142,12 @@
   }
 
   /* ---------------- init ---------------- */
-  var sharedLink = null, tripLinkParam = null;
+  var sharedLink = null, tripLinkParam = null, langParam = null;
   try{
     var usp = new URLSearchParams(location.search);
     sharedLink = usp.get('share');
     tripLinkParam = usp.get('trip');
+    langParam = usp.get('lang');
   }catch(e){}
   var hadStore = load();
   if(!hadStore && !sharedLink){
@@ -4031,6 +4163,9 @@
       if(legacy.rate>0) bali.rate = legacy.rate;
     }
   }
+  /* ?lang=en (a link sent to someone who reads English) wins over the saved
+     language, and the toggle keeps working from there. */
+  if(langParam === 'en' || langParam === 'ko') state.lang = langParam;
   migrateDates();
   normalizeTrips();
   migrateUbudStay();
