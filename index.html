@@ -306,6 +306,18 @@
   .stay-line b{font-weight:800;color:#25352F;letter-spacing:-.25px}
   .mini-badge{font-size:9px;font-weight:800;background:#E7F2EC;color:#0E5A46;border-radius:5px;padding:2px 5px;letter-spacing:.1px;flex:none}
   .mini-badge.out{background:#FCEADF;color:#B4592F}
+  /* 숙소 이름 = Google Maps 링크 (새 탭). 은은한 밑줄 + 이름 뒤 작은 핀 */
+  .stay-link{color:inherit;text-decoration:none;display:inline;letter-spacing:inherit;
+             -webkit-tap-highlight-color:transparent}
+  .stay-link .i{display:inline-block;width:11px;height:11px;margin-left:4px;vertical-align:-1px;
+                color:#0E5A46;opacity:.62;stroke-width:2.1}
+  .stay-link:hover .i,.stay-link:active .i,.stay-link:focus-visible .i{opacity:1}
+  .stay-link:active,.stay-link:focus-visible{color:#0E5A46}
+  .stay-name .stay-link{border-bottom:1px solid #D6E4DC}
+  .stay-line .stay-link{border-bottom:1px dashed #DCE7E1}
+  .tl-day .stay-link .i{width:10px;height:10px;margin-left:3px}
+  .hp-t .stay-link{border-bottom:1px solid #D6E4DC}
+  .hp-t .stay-link .i{display:none}
   .tl-item{display:flex;align-items:flex-start;gap:8px;padding:7px 0}
   .tl-item + .tl-item{border-top:1px solid #F5F3EC}
   .tl-time{flex:none;min-width:40px;text-align:center;font-size:10.5px;font-weight:800;color:#0E5A46;
@@ -1176,6 +1188,10 @@
       <select id="stArea"></select>
     </div>
     <div class="field">
+      <span class="lb" data-i18n="fStayMap">지도 링크 (선택)</span>
+      <input id="stMap" type="text" inputmode="url" autocomplete="off" spellcheck="false" data-ph="phStayMap">
+    </div>
+    <div class="field">
       <span class="lb" data-i18n="fStayMemo">메모 (선택)</span>
       <input id="stMemo" type="text" data-ph="phStayMemo">
     </div>
@@ -1370,6 +1386,7 @@
       fStayName:'호텔·숙소 이름', phStayName:'예: 울루와투 클리프 빌라',
       fStayDates:'체크인 · 체크아웃', fStayArea:'지역',
       fStayMemo:'메모 (선택)', phStayMemo:'예: 예약번호 ULW-0729 · 조식 포함',
+      fStayMap:'지도 링크 (선택)', phStayMap:'비우면 이름으로 검색해요', stayMapTip:'Google Maps에서 열기',
       glanceTitle:'여행 일정 한눈에 보기', calView:'캘린더', tlView:'전체 일정',
       addItemTitle:'일정 추가', fTime:'시간', fItemTitle:'일정',
       phItemTitle:'예: Single Fin 선셋 디너', phItemNote:'예: 17:30 예약, 선베드 2개',
@@ -1468,6 +1485,7 @@
       fStayName:'Hotel / stay name', phStayName:'e.g. Uluwatu Cliff Villa',
       fStayDates:'Check-in · check-out', fStayArea:'Area',
       fStayMemo:'Note (optional)', phStayMemo:'e.g. booking ULW-0729 · breakfast included',
+      fStayMap:'Map link (optional)', phStayMap:'Empty = search by name', stayMapTip:'Open in Google Maps',
       glanceTitle:'Trip at a glance', calView:'Calendar', tlView:'Day by day',
       addItemTitle:'Add to the plan', fTime:'Time', fItemTitle:'Plan item',
       phItemTitle:'e.g. Single Fin sunset dinner', phItemNote:'e.g. 17:30 booking, 2 daybeds',
@@ -1597,6 +1615,68 @@
   }
   function stayNameOf(s){ return enText(s.name, s.nameEn); }
   function stayMemoOf(s){ return enText(s.memo, s.memoEn); }
+
+  /* ---------- stays: Google Maps links ----------
+     예약이 확정된 숙소는 구글맵 장소(cid) 주소로 바로 열린다. 저장본(localStorage)에는
+     이름만 남아 있으므로 한글·영문 이름을 같은 키(공백·기호 제거, 소문자)로 만들어 매칭하고,
+     모르는 숙소는 이름(+지역) 검색 링크로 넘긴다. 숙소에 mapUrl이 있으면 그게 우선. */
+  var STAY_MAPS = {
+    /* Sheraton Jakarta Soekarno Hatta Airport */
+    'sheratonjakartasoekarnohattaairport':'https://maps.google.com/?cid=9205671288722407463',
+    'sheratonjakartasoekarnohataairport':'https://maps.google.com/?cid=9205671288722407463',
+    'sheratonjakarta':'https://maps.google.com/?cid=9205671288722407463',
+    'sheratonairportjakarta':'https://maps.google.com/?cid=9205671288722407463',
+    '쉐라톤자카르타수카르노하타공항':'https://maps.google.com/?cid=9205671288722407463',
+    '쉐라톤자카르타공항':'https://maps.google.com/?cid=9205671288722407463',
+    '쉐라톤자카르타':'https://maps.google.com/?cid=9205671288722407463',
+    /* Pearl of Trawangan */
+    'pearloftrawangan':'https://maps.google.com/?cid=8430808280819191945',
+    'pearltrawangan':'https://maps.google.com/?cid=8430808280819191945',
+    '펄오브트라왕안':'https://maps.google.com/?cid=8430808280819191945',
+    '펄오브트라왕간':'https://maps.google.com/?cid=8430808280819191945',
+    '펄트라왕안':'https://maps.google.com/?cid=8430808280819191945',
+    /* Pondok Kutuh Hidden Villa Ubud */
+    'pondokkutuhhiddenvillaubud':'https://maps.google.com/?cid=3883579204979006094',
+    'pondokkutuhhiddenvilla':'https://maps.google.com/?cid=3883579204979006094',
+    'pondokkutuh':'https://maps.google.com/?cid=3883579204979006094',
+    '폰독쿠투히든빌라우붓':'https://maps.google.com/?cid=3883579204979006094',
+    '폰독쿠투히든빌라':'https://maps.google.com/?cid=3883579204979006094',
+    '폰독쿠투':'https://maps.google.com/?cid=3883579204979006094',
+    /* Novotel Bali Nusa Dua Hotel & Residences */
+    'novotelbalinusaduahotelresidences':'https://maps.google.com/?cid=9756156381209995845',
+    'novotelbalinusaduahotelresidence':'https://maps.google.com/?cid=9756156381209995845',
+    'novotelbalinusadua':'https://maps.google.com/?cid=9756156381209995845',
+    '노보텔발리누사두아호텔레지던스':'https://maps.google.com/?cid=9756156381209995845',
+    '노보텔발리누사두아':'https://maps.google.com/?cid=9756156381209995845',
+    '노보텔누사두아':'https://maps.google.com/?cid=9756156381209995845'
+  };
+  function stayKey(v){ return String(v||'').toLowerCase().replace(/[^0-9a-z가-힣]/g,''); }
+  function knownStayMap(s){
+    if(!s) return '';
+    return STAY_MAPS[stayKey(s.nameEn)] || STAY_MAPS[stayKey(s.name)] || '';
+  }
+  function staySearchUrl(s){
+    var nm = (state.lang==='en' ? (s.nameEn || enOf(s.name) || s.name) : (s.name || s.nameEn)) || '';
+    /* 검색어는 숙소 이름과 같은 언어로 맞춘다(한글 이름이면 지역도 한글로) */
+    var koName = /[가-힣]/.test(String(nm));
+    var area = s.area ? (koName ? s.area : areaName(s.area)) : '';
+    var q = (String(nm) + (area ? ' ' + area : '')).trim();
+    if(!q) return '';
+    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+  }
+  function stayMapUrl(s){
+    if(!s) return '';
+    var own = String(s.mapUrl || '').trim();
+    if(/^https?:\/\//i.test(own)) return own;
+    return knownStayMap(s) || staySearchUrl(s);
+  }
+  /* 숙소 이름을 그대로 감싸는 링크: 새 탭에서 구글맵 열기, 삭제 버튼과는 겹치지 않게 이름만 링크 */
+  function stayLinkHtml(s, inner){
+    var url = stayMapUrl(s);
+    if(!url) return inner;
+    return '<a class="stay-link" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer"'
+      + ' title="'+esc(t('stayMapTip'))+'">'+inner+ICON.map+'</a>';
+  }
   function itemTitleOf(it){ return enText(it.title, it.titleEn); }
   function itemNoteOf(it){ return enText(it.note, it.noteEn); }
   function stayNights(s){ var n = diffDays(s.checkout, s.checkin); return n > 0 ? n : 1; }
@@ -1648,14 +1728,14 @@
   function stayLineHtml(s, day){
     var badge = s.checkin === day ? t('checkinBadge') : t('stayingBadge');
     return '<div class="stay-line"><span class="mini-badge">'+esc(badge)+'</span>'
-      + '<b>'+esc(stayNameOf(s))+'</b>'
+      + stayLinkHtml(s, '<b>'+esc(stayNameOf(s))+'</b>')
       + (s.area ? '<span>'+esc(areaName(s.area))+'</span>' : '')
       + (s.checkout === addDays(day,1) ? '<span>'+esc(t('checkoutBadge'))+' '+esc(md(s.checkout))+'</span>' : '')
       + '</div>';
   }
   function checkoutLineHtml(s){
     return '<div class="stay-line"><span class="mini-badge out">'+esc(t('checkoutBadge'))+'</span>'
-      + '<b>'+esc(stayNameOf(s))+'</b></div>';
+      + stayLinkHtml(s, '<b>'+esc(stayNameOf(s))+'</b>')+'</div>';
   }
   function areaName(a){ return state.lang==='ko' ? a : (AREA_EN[a] || enOf(a) || a); }
   function catName(c){ return state.lang==='ko' ? c : (CAT_EN[c] || enOf(c) || c); }
@@ -2284,6 +2364,11 @@
           s.checkout = addDays(s.checkin, 1);
         }
         if(!s.name) s.name = state.lang==='ko' ? '숙소' : 'Stay';
+        /* 확정 예약 숙소는 오래된 저장본에도 지도 링크를 한 번 채워 둔다(이름으로 매칭) */
+        if(!s.mapUrl){
+          var km = knownStayMap(s);
+          if(km) s.mapUrl = km;
+        }
         /* 오래된 저장본의 지역 목록에는 나중에 예약한 숙소의 지역(누사두아·길리 트라왕안)이
            없다. 그 지역에 숙소가 있으면 핫플 지역 선택에도 나오게 한 번 채워 둔다. */
         if(s.area && trip.areas.indexOf(s.area) < 0) trip.areas.push(s.area);
@@ -2782,7 +2867,7 @@
         + (nextStay.s.area ? ' · '+areaName(nextStay.s.area) : '');
       rows += '<div class="hp-row">'
         + '<span class="hp-ico" style="background:'+c.bg+';color:'+c.fg+'">'+ICON.bed+'</span>'
-        + '<div class="hp-main"><div class="hp-t">'+esc(stayNameOf(nextStay.s))+'</div>'
+        + '<div class="hp-main"><div class="hp-t">'+stayLinkHtml(nextStay.s, esc(stayNameOf(nextStay.s)))+'</div>'
         +   '<div class="hp-s">'+esc(sub)+'</div></div>'
         + '<span class="hp-tag" style="background:'+c.bg+';color:'+c.fg+'">'+esc(t('staysTitle'))+'</span>'
         + '</div>';
@@ -2905,7 +2990,7 @@
         + '<div class="stay-main">'
         +   '<div class="stay-top"><span class="stay-dates">'+esc(stayRange(o.s))+'</span>'
         +     '<span class="stay-nights">'+esc(nightsText(stayNights(o.s)))+'</span></div>'
-        +   '<div class="stay-name">'+esc(stayNameOf(o.s))+'</div>'
+        +   '<div class="stay-name">'+stayLinkHtml(o.s, esc(stayNameOf(o.s)))+'</div>'
         +   (meta ? '<div class="stay-meta">'+esc(meta)+'</div>' : '')
         + '</div>'
         + '<button class="del-btn" data-stay-del="'+esc(o.s.id)+'" aria-label="delete">'+ICON.trash+'</button>'
@@ -3378,7 +3463,7 @@
   function openStay(){
     var trip = curTrip();
     if(!trip) return;
-    $('#stName').value = ''; $('#stMemo').value = '';
+    $('#stName').value = ''; $('#stMemo').value = ''; $('#stMap').value = '';
     $('#stIn').value = trip.start;
     $('#stOut').value = addDays(trip.start, 1);
     $('#stIn').min = trip.start; $('#stIn').max = trip.end;
@@ -3406,6 +3491,7 @@
       name:name,
       area:$('#stArea').value || '',
       checkin:cin, checkout:cout,
+      mapUrl:($('#stMap').value || '').trim(),
       memo:$('#stMemo').value.trim()
     });
     save(); closeAllSheets(); renderPlan(); renderHome();
