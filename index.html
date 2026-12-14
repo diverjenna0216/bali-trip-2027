@@ -1863,6 +1863,16 @@
   var WELLNESS_MIGRATION = 1;
   var KNOWN_PLAN_IDS = ['it','it1','it2','it3','it4','it5','it6','it7','it8','it9',
     'it_jkt_in','it_gili_in','it_gili_out','it_ubud_in','it_nusa_in','it_nusa_out','it_jimbaran'];
+  /* 손대지 않은 샘플 숙소(울루와투 클리프 빌라)인지 — 날짜는 저장본 세대마다 달라서 보지 않는다 */
+  function isLegacyUluwatuSample(s){
+    if(!s || s.id !== 'st2') return false;
+    if(s.name && s.name !== '울루와투 클리프 빌라') return false;
+    if(s.nameEn && s.nameEn !== 'Uluwatu Cliff Villa') return false;
+    if(s.area && s.area !== '울루와투') return false;
+    if(s.memo && s.memo !== '예약번호 ULW-0729 · 조식 포함' && s.memo !== '예약번호 ULW-0724 · 조식 포함') return false;
+    if(s.memoEn && s.memoEn !== 'Booking ULW-0729 · breakfast included' && s.memoEn !== 'Booking ULW-0724 · breakfast included') return false;
+    return true;
+  }
   function migrateWellnessPlan(){
     state.trips.forEach(function(trip){
       if(trip.id !== 't_bali' || trip.migWellness === WELLNESS_MIGRATION) return;
@@ -1876,7 +1886,24 @@
         if(KNOWN_PLAN_IDS.indexOf(it.id) >= 0 || freshIds[it.id]){ removed.push(it); return false; }
         return true;                 /* 사용자가 직접 추가한 일정은 그대로 둔다 */
       });
-      if(removed.length) trip.planBakWellness = {at:'2026-12-14', items:removed};
+      /* 아주 예전 저장본(2026-12-08 이전)에는 샘플 숙소 '울루와투 클리프 빌라'가 그대로 남아
+         확정 숙소(펄 오브 트라왕안)와 같은 날짜를 겹쳐 차지한다. 이름·지역·메모가 샘플 그대로이고
+         다른 숙소가 같은 기간을 이미 맡고 있을 때만 그 샘플을 걷어낸다. */
+      var removedStays = [];
+      if(Array.isArray(trip.stays)){
+        trip.stays = trip.stays.filter(function(s){
+          if(!isLegacyUluwatuSample(s)) return true;
+          var covered = trip.stays.some(function(o){
+            return o !== s && o && o.checkin && o.checkout
+              && o.checkin <= s.checkin && o.checkout >= s.checkout;
+          });
+          if(covered){ removedStays.push(s); return false; }
+          return true;
+        });
+      }
+      if(removed.length || removedStays.length){
+        trip.planBakWellness = {at:'2026-12-14', items:removed, stays:removedStays};
+      }
       trip.itinerary = kept.concat(fresh);
       trip.migWellness = WELLNESS_MIGRATION;
     });
