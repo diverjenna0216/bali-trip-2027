@@ -3716,6 +3716,12 @@
     for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
     return new TextDecoder().decode(bytes);
   }
+  /* the area line of a share card: the English copy when the link carries one,
+     otherwise each part of the Korean line looked up on its own (older links) */
+  function areaLineOf(koLine, enLine){
+    if(enLine) return enLine;
+    return String(koLine || '').split(' · ').map(function(x){ return enOf(x) || x; }).join(' · ');
+  }
   function buildShareData(trip, spots, comment){
     return {
       t: titleKoOf(trip),
@@ -3795,7 +3801,7 @@
     if(!d) return;
     var en = state.lang === 'en';
     document.body.classList.add('share-mode');
-    $('#shareCrumb').textContent = ((en && d.ae ? d.ae : (en ? (enOf(d.a) || d.a) : d.a)) || '').toUpperCase();
+    $('#shareCrumb').textContent = ((en ? areaLineOf(d.a, d.ae) : d.a) || '').toUpperCase();
     $('#shareTitle').textContent = (en && d.te ? d.te : (en ? (enOf(d.t) || d.t) : d.t)) || '';
     $('#shareComment').textContent = d.c || '';
     $('#shareComment').style.display = d.c ? '' : 'none';
@@ -3879,7 +3885,7 @@
     if(!d) return '';
     var en = state.lang === 'en';
     var lines = ['['+((en && d.te) ? d.te : (en ? (enOf(d.t) || d.t) : d.t))+']'];
-    var areaLine = (en && d.ae) ? d.ae : d.a;
+    var areaLine = en ? areaLineOf(d.a, d.ae) : d.a;
     lines.push(d.d + (areaLine ? ' · '+areaLine : ''));
     if(d.c) lines.push(d.c);
     lines.push('');
