@@ -295,6 +295,14 @@
   .cal-dots{display:flex;align-items:center;justify-content:center;gap:2px;height:6px}
   .cal-dots i{width:4px;height:4px;border-radius:50%;background:#4E8B75;display:block}
   .cal-bar{position:absolute;left:4px;right:4px;bottom:4px;height:3px;border-radius:99px}
+  /* 생일이 있는 날: 달력 칸은 살짝 데운 색 + 작은 케이크, 일자 머리에는 생일 배지 */
+  .cal-cell.bday{background:#FFF8F1;border-color:#F1DDCB}
+  .cal-cell.bday.sel{border-color:#0E5A46}
+  .cal-cake{position:absolute;top:2px;right:4px;font-size:8px;line-height:1}
+  .bday-badge{display:inline-flex;align-items:center;gap:3px;margin-left:5px;vertical-align:1px;
+              font-size:9.5px;font-weight:800;background:#FBEDE1;color:#B4592F;
+              border-radius:6px;padding:2px 6px;letter-spacing:-.1px;white-space:nowrap}
+  .tl-day-head .bday-badge{margin-left:0}
 
   .day-shell{margin-top:13px;border-top:1px solid #F1EFE8;padding-top:11px}
   .day-shell-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
@@ -1708,6 +1716,23 @@
     return (trip.itinerary||[]).filter(function(it){ return it.date === day; })
       .sort(function(a,b){ return (a.time||'99:99') < (b.time||'99:99') ? -1 : 1; });
   }
+  /* ---------- birthdays ----------
+     생일은 일정 항목이 아니라 여행에 붙는 표시(trip.birthdays = [{date, person}])로 둔다.
+     그래야 그날 일정을 고치거나 지워도 달력과 일자 머리에 생일 표시가 계속 남는다. */
+  function bdaysOnDay(trip, day){
+    return (trip.birthdays||[]).filter(function(b){ return b && b.date === day; });
+  }
+  function bdayLabel(b, trip){
+    var p = (b && b.person) ? personById(b.person, trip) : null;
+    var who = p ? pName(p) : (b ? enText(b.name, b.nameEn) : '');
+    if(state.lang === 'en') return '🎂 ' + (who ? who + "'s Birthday" : 'Birthday');
+    return '🎂 ' + (who ? who + ' 생일' : '생일');
+  }
+  function bdayBadgeHtml(trip, day){
+    var b = bdaysOnDay(trip, day)[0];
+    return b ? '<span class="bday-badge">'+esc(bdayLabel(b, trip))+'</span>' : '';
+  }
+  function hasBday(trip, day){ return bdaysOnDay(trip, day).length > 0; }
   function monthLabel(y, m){
     return state.lang==='ko' ? t('monthLabel', {y:y, m:m}) : MONTH_EN[(m-1+12)%12]+' '+y;
   }
@@ -1971,10 +1996,10 @@
        titleEn:'Three-island boat hop',
        note:'메노·에어 섬 스노클링 · 비치 요가로 바꿔도 좋아요',
        noteEn:'Snorkelling around Meno and Air · swap it for beach yoga if you prefer'},
-      {id:'wl10', date:'2027-07-26', time:'18:00', title:'길리 해변 선셋 디너',
-       titleEn:'Sunset dinner on the beach',
-       note:'서쪽 해변 레스토랑에서 선셋 디너',
-       noteEn:'Dinner at a west-shore restaurant with the sunset'},
+      {id:'wl10', date:'2027-07-26', time:'18:00', title:'🎂 아담 생일 기념 선셋 디너',
+       titleEn:"🎂 Adam's Birthday Sunset Dinner",
+       note:'아담 생일 · 펄 오브 트라왕안 앞 서쪽 해변 레스토랑에서 노을 보며 저녁 · 자리와 케이크는 미리 부탁해 두기',
+       noteEn:"Adam's birthday · sunset dinner at a west-facing beach restaurant by Pearl of Trawangan · book the table and a cake ahead"},
       {id:'wl11', date:'2027-07-27', time:'12:00', title:'길리 체크아웃 → 빠당바이 → 우붓',
        titleEn:'Check out · Padang Bai · on to Ubud',
        note:'펄 오브 트라왕안 체크아웃 12:00 · 스피드보트로 빠당바이 항구 → 차로 우붓 이동',
@@ -2122,6 +2147,53 @@
     });
   }
 
+  /* ---------------- birthday: Adam, 2027-07-26 (Day 4 · Gili Trawangan) ---------------- */
+  /* 2026-12-15 제나가 "7/26이 아담 생일"이라고 알려 줘서 길리 트라왕안에 머무는 그날에 생일 표시를
+     달고, 그날 18:00 저녁을 생일 기념 선셋 디너로 바꿈는다.
+     생일 표시는 일정 항목이 아니라 여행에 붙는 trip.birthdays라서 사용자가 일정을 고치거나 지워도
+     달력·일자 머리에 남는다. 앱이 넣어 둔 저녁 항목이 손대지 않은 시드 그대로일 때만 제목·메모를
+     바꿈고, 사용자가 직접 고친 항목은 건드리지 않는다. 한 번만 적용한다(trip.migAdamBday). */
+  var ADAM_BDAY_MIGRATION = 1;
+  var ADAM_BDAY_DATE = '2027-07-26';
+  function adamBirthdayDinner(){
+    return {
+      title:'🎂 아담 생일 기념 선셋 디너',
+      titleEn:"🎂 Adam's Birthday Sunset Dinner",
+      note:'아담 생일 · 펄 오브 트라왕안 앞 서쪽 해변 레스토랑에서 노을 보며 저녁 · 자리와 케이크는 미리 부탁해 두기',
+      noteEn:"Adam's birthday · sunset dinner at a west-facing beach restaurant by Pearl of Trawangan · book the table and a cake ahead"
+    };
+  }
+  function isSeedBdayDinner(it){
+    return !!(it && it.date === ADAM_BDAY_DATE && it.time === '18:00'
+      && (it.title === '길리 해변 선셋 디너' || it.title === '🎂 아담 생일 기념 선셋 디너'));
+  }
+  function migrateAdamBirthday(){
+    state.trips.forEach(function(trip){
+      if(trip.id !== 't_bali' || trip.migAdamBday === ADAM_BDAY_MIGRATION) return;
+      if(!Array.isArray(trip.birthdays)) trip.birthdays = [];
+      var has = trip.birthdays.some(function(b){ return b && b.date === ADAM_BDAY_DATE; });
+      if(!has) trip.birthdays.push({date:ADAM_BDAY_DATE, person:'adam'});
+      if(!Array.isArray(trip.itinerary)) trip.itinerary = [];
+      var dinner = adamBirthdayDinner();
+      var found = null;
+      trip.itinerary.forEach(function(it){
+        if(found || !it || it.date !== ADAM_BDAY_DATE) return;
+        if(it.id === 'wl10' || it.id === 'it_adam_bday'
+            || /선셋\s*디너/.test(it.title || '') || /sunset\s*dinner/i.test(it.titleEn || '')) found = it;
+      });
+      if(found){
+        if(isSeedBdayDinner(found)){
+          found.title = dinner.title; found.titleEn = dinner.titleEn;
+          found.note = dinner.note; found.noteEn = dinner.noteEn;
+        }
+      }else{
+        trip.itinerary.push({id:'it_adam_bday', date:ADAM_BDAY_DATE, time:'18:00',
+          title:dinner.title, titleEn:dinner.titleEn, note:dinner.note, noteEn:dinner.noteEn});
+      }
+      trip.migAdamBday = ADAM_BDAY_MIGRATION;
+    });
+  }
+
   function seedPlan(id){
     var p = SEED_PLANS[id];
     if(!p) return {stays:[], itinerary:[]};
@@ -2134,6 +2206,9 @@
         country:'인도네시아', countryEn:'Indonesia', city:'발리', cityEn:'Bali',
         route:'자카르타 · 길리 트라왕안 · 우붓 · 누사두아', routeEn:'Jakarta · Gili Trawangan · Ubud · Nusa Dua',
         start:'2027-07-23', end:'2027-08-02', companion:'adam',
+        /* 아담 생일(7/26) — 길리 트라왕안에 머무는 Day 4. 일정 항목이 아니라 여행에 붙는 표시라
+           일정을 고치거나 지워도 달력·일자 머리에 계속 남는다. */
+        birthdays:[{date:'2027-07-26', person:'adam'}],
         people:[{id:'jena', name:'제나', nameEn:'Jenna', ci:0},{id:'adam', name:'아담', nameEn:'Adam', ci:1}],
         currency:'IDR', rate:8.8,
         areas:['울루와투','스미냑·짱구','우붓','누사페니다','누사두아','자카르타'],
@@ -2907,6 +2982,8 @@
         var cls = 'cal-cell' + (inTrip ? ' trip' : ' out');
         if(k === todayKey()) cls += ' today';
         if(k === sel) cls += ' sel';
+        var bd = hasBday(trip, k);
+        if(bd) cls += ' bday';
         var dots = '';
         var n = itemsOnDay(trip, k).length;
         if(n) dots = '<span class="cal-dots">' + new Array(Math.min(n,3)+1).join('<i></i>') + '</span>';
@@ -2914,7 +2991,7 @@
         var ss = staysOnDay(trip, k);
         if(ss.length) bar = '<span class="cal-bar" style="background:'+COLORS[ss[0].i % 4].fg+'"></span>';
         cells += '<'+(inTrip?'button':'span')+' class="'+cls+'"'+(inTrip?' data-cal="'+k+'"':'')+'>'
-          + '<span class="cd">'+d+'</span>'+dots+bar
+          + '<span class="cd">'+d+'</span>'+(bd ? '<span class="cal-cake" aria-hidden="true">🎂</span>' : '')+dots+bar
           + '</'+(inTrip?'button':'span')+'>';
       }
       var legend = mi === 0
@@ -2940,7 +3017,7 @@
     var rows = items.map(itemRowHtml).join('');
     var empty = (!lines && !rows) ? '<div class="empty-line">'+esc(t('noPlansDay'))+'</div>' : '';
     return '<div class="day-shell">'
-      + '<div class="day-shell-head"><span class="ds-title">'+esc(md(k)+' ('+weekdayOfKey(k)+')')+'</span>'
+      + '<div class="day-shell-head"><span class="ds-title">'+esc(md(k)+' ('+weekdayOfKey(k)+')')+bdayBadgeHtml(trip, k)+'</span>'
       +   '<span class="ds-sub">'+esc(t('itemsN',{n:items.length}))+'</span></div>'
       + lines + rows + empty
       + '<button class="add-mini" data-add-item="'+k+'" style="margin-top:9px">'+ICON.plus+'<span>'+esc(t('addItem'))+'</span></button>'
@@ -2958,7 +3035,7 @@
       var empty = (!lines && !rows) ? '<div class="empty-line">'+esc(t('noPlansDay'))+'</div>' : '';
       return '<div class="tl-day">'
         + '<div class="tl-day-head"><span class="tl-day-n">'+esc(t('dayN',{n:i+1}))+'</span>'
-        +   '<span class="tl-day-d">'+esc(md(k)+' ('+weekdayOfKey(k)+')')+'</span>'
+        +   '<span class="tl-day-d">'+esc(md(k)+' ('+weekdayOfKey(k)+')')+'</span>'+bdayBadgeHtml(trip, k)
         +   '<button class="tl-day-add" data-add-item="'+k+'">'+ICON.plus+'<span>'+esc(t('addItem'))+'</span></button></div>'
         + lines + rows + empty
         + '</div>';
@@ -4294,6 +4371,7 @@
   migrateNovotelStay();
   migrateWellnessPlan();
   migrateDay10Plan();
+  migrateAdamBirthday();
   syncStayAreas();
   if(!sharedLink) save();
   bind();
