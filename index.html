@@ -1837,22 +1837,18 @@
        titleEn:'Uluwatu cliff temple & cliff beach club',
        note:'울루와투 사원 · 사바야 / 엘 카브론 / 선데이즈 중 선택 · 선셋',
        noteEn:'Uluwatu temple · Savaya / El Kabron / Sundays · sunset'},
-      {id:'wl23', date:'2027-08-01', time:'12:00', title:'노보텔 발리 누사두아 체크아웃',
-       titleEn:'Check out of Novotel Bali Nusa Dua',
-       note:'노보텔 발리 누사두아 · 체크아웃 12:00',
-       noteEn:'Novotel Bali Nusa Dua · check-out by 12:00'},
-      {id:'wl24', date:'2027-08-01', time:'13:30', title:'라스트 럭셔리 스파',
-       titleEn:'Last luxury spa',
-       note:'출국 전 마지막 스파 · 13:30',
-       noteEn:'One last spa session before the airport · 13:30'},
-      {id:'wl25', date:'2027-08-01', time:'17:30', title:'짐바란 선셋 씨푸드 디너',
-       titleEn:'Jimbaran sunset seafood dinner',
-       note:'짐바란 해변 씨푸드 디너 · 선셋 보고 공항으로',
-       noteEn:'Seafood dinner on Jimbaran beach · sunset, then the airport'},
-      {id:'wl26', date:'2027-08-01', time:'20:00', title:'공항 이동 · 발리 출국',
-       titleEn:'Airport transfer · flight home',
-       note:'응우라라이 공항으로 이동 · GA878 자카르타 23:15 출국 → 인천 08-02 08:30 도착',
-       noteEn:'To Ngurah Rai airport · GA878 departs Jakarta 23:15 → Incheon 08-02 08:30'}
+      {id:'wl23', date:'2027-08-01', time:'10:00', title:'노보텔 조식 & 리조트 수영장·스파 휴식',
+       titleEn:'Breakfast, pool and spa time at the Novotel',
+       note:'노보텔 발리 누사두아 · 조식 후 리조트 수영장과 스파에서 느긋하게 · 짐은 미리 싸두기',
+       noteEn:'Novotel Bali Nusa Dua · breakfast, then a slow morning by the pool and at the spa · pack the bags in advance'},
+      {id:'wl24', date:'2027-08-01', time:'15:30', title:'노보텔 레이트 체크아웃 요청',
+       titleEn:'Request a late check-out at the Novotel',
+       note:'아코르 골드/플래티넘 레이트 체크아웃 혜택 · 객실에서 샤워하고 공항 이동 준비',
+       noteEn:'Accor Gold/Platinum late check-out benefit · shower in the room and get ready for the airport'},
+      {id:'wl25', date:'2027-08-01', time:'17:00', title:'덴파사르(DPS) 공항 도착 · 발리 출국',
+       titleEn:'Arrive at Denpasar (DPS) airport · fly out of Bali',
+       note:'누사두아→공항 차 20분 · 가루다 18:30경 출발(GA417 18:30 / GA413 17:40) → 자카르타 T3 비즈니스 라운지에서 저녁 → GA878 23:15 → 인천 08-02 08:30 도착',
+       noteEn:'20 min by car from Nusa Dua · Garuda around 18:30 (GA417 18:30 / GA413 17:40) → dinner at the Jakarta T3 business lounge → GA878 23:15 → Incheon 08-02 08:30'}
     ];
   }
 
@@ -1906,6 +1902,37 @@
       }
       trip.itinerary = kept.concat(fresh);
       trip.migWellness = WELLNESS_MIGRATION;
+    });
+  }
+
+  /* ---------------- last day (2027-08-01): hotel rest, late check-out, early airport ---------------- */
+  /* 마지막 날은 노보텔에서 레이트 체크아웃을 요청해 호텔에서 쉬다가 바로 공항으로 간다.
+     외부 스파·짐바란 저녁·점심 이동은 모두 빼고, 덴파사르 18:30경 출국편(자카르타 T3 경유 GA878)에
+     맞춰 17:00 공항 도착으로 잡았다. 이미 migWellness=1을 거친 저장본에는 옛 마지막 날 항목
+     (12:00 체크아웃 / 13:30 스파 / 17:30 짐바란 디너 / 20:00 공항 이동)이 남아 있으므로 1회 교체한다
+     (trip.migDay10Fix = 2). 사용자가 직접 넣은 일정(id가 i_로 시작)은 그대로 두고 앱이 넣은 그날 항목만 바꾼다. */
+  var DAY10_DATE = '2027-08-01';
+  var DAY10_FIX = 2;
+  function isAppPlanItem(it){
+    return !!(it && it.id && String(it.id).indexOf('i_') !== 0);
+  }
+  function migrateDay10Plan(){
+    state.trips.forEach(function(trip){
+      if(trip.id !== 't_bali' || trip.migDay10Fix === DAY10_FIX) return;
+      if(!Array.isArray(trip.itinerary)) trip.itinerary = [];
+      var fresh = wellnessItinerary().filter(function(it){ return it.date === DAY10_DATE; });
+      var freshSig = {};
+      fresh.forEach(function(it){ freshSig[it.time + '|' + it.title] = 1; });
+      var removed = [];
+      var kept = trip.itinerary.filter(function(it){
+        if(!it || it.date !== DAY10_DATE) return true;
+        if(!isAppPlanItem(it)) return true;      /* 사용자가 직접 넣은 일정은 그대로 둔다 */
+        if(!freshSig[it.time + '|' + it.title]) removed.push(it);   /* 이미 새 시간표와 같은 항목은 백업하지 않는다 */
+        return false;
+      });
+      trip.itinerary = kept.concat(fresh);
+      if(removed.length) trip.planBakDay10 = {at:'2026-12-14', v:DAY10_FIX, items:removed};
+      trip.migDay10Fix = DAY10_FIX;
     });
   }
 
@@ -2391,8 +2418,8 @@
 
   /* ---------------- booked stay: Nusa Dua (Novotel Bali Nusa Dua) ---------------- */
   /* 2027-07-30~08-01 누사두아 2박이 예약 확정되어(예약 QWLPCPCW, 호텔 현장 결제),
-     저장된 여행에도 한 번만 숙소와 체크인·체크아웃 일정을 넣는다. 마지막 날은 짐바란 선셋 디너 뒤
-     공항으로 가는 동선으로 맞춘다. 지출·커플 정산·핫플·메모와 사용자가 직접 고친 숙소·일정은 건드리지 않는다(trip.migNovotel). */
+     저장된 여행에도 한 번만 숙소와 체크인·체크아웃 일정을 넣는다. 마지막 날 동선은 이후
+     migrateDay10Plan이 호텔 휴식·레이트 체크아웃에서 바로 공항으로 가는 시간표로 다시 맞춘다. 지출·커플 정산·핫플·메모와 사용자가 직접 고친 숙소·일정은 건드리지 않는다(trip.migNovotel). */
   var NOVOTEL_MIGRATION = 1;
   function novotelStay(){
     return {
@@ -4011,6 +4038,7 @@
   migrateSheratonStay();
   migrateNovotelStay();
   migrateWellnessPlan();
+  migrateDay10Plan();
   if(!sharedLink) save();
   bind();
   if(bootShare()) return;
