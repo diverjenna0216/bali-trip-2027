@@ -1574,6 +1574,13 @@
     return t('nights', {n:n, m:n+1});
   }
   function weekdayOfKey(k){ return state.lang==='ko' ? WD_KO[parseKey(k).getDay()] : WD_EN[parseKey(k).getDay()]; }
+  function fmtRangeShort(s, e){
+    if(state.lang==='en'){
+      var a = String(s).split('-'), b = String(e).split('-');
+      return MON3[+a[1]-1]+' '+parseInt(a[2],10)+' – '+MON3[+b[1]-1]+' '+parseInt(b[2],10);
+    }
+    return dnum(s).slice(5)+'.'+String(e).slice(5).replace('-','.');
+  }
   function md(k){ var p = String(k).split('-'); return state.lang==='en' ? (MON3[+p[1]-1]+' '+parseInt(p[2],10)) : (p[1]+'.'+p[2]); }
   function tripDates(trip){
     var out = [], d = parseKey(trip.start), end = parseKey(trip.end), guard = 0;
@@ -1604,7 +1611,7 @@
     }
     return t('staySub', {n:trip.stays.length, d:nights, i:trip.itinerary.length});
   }
-  function stayRange(s){ return md(s.checkin)+' - '+md(s.checkout); }
+  function stayRange(s){ return state.lang==='en' ? fmtRangeShort(s.checkin, s.checkout) : (md(s.checkin)+' - '+md(s.checkout)); }
   function sortedStays(trip){
     return (trip.stays||[]).map(function(s,i){ return {s:s, i:i}; }).sort(function(a,b){
       if(a.s.checkin !== b.s.checkin) return a.s.checkin < b.s.checkin ? -1 : 1;
@@ -2760,7 +2767,7 @@
     var rows = '';
     if(nextStay){
       var c = COLORS[nextStay.i % 4];
-      var sub = fmtRange(nextStay.s.checkin, nextStay.s.checkout)+' · '+nightsText(stayNights(nextStay.s))
+      var sub = fmtRangeShort(nextStay.s.checkin, nextStay.s.checkout)+' · '+nightsText(stayNights(nextStay.s))
         + (nextStay.s.area ? ' · '+areaName(nextStay.s.area) : '');
       rows += '<div class="hp-row">'
         + '<span class="hp-ico" style="background:'+c.bg+';color:'+c.fg+'">'+ICON.bed+'</span>'
@@ -3904,7 +3911,17 @@
 
     $$('#langToggle button').forEach(function(b){
       b.addEventListener('click', function(){
-        state.lang = b.dataset.lang; save(); renderAll();
+        state.lang = b.dataset.lang; save();
+        /* keep the address bar in step, so a reload (or a saved bookmark) opens
+           the language that was chosen last */
+        try{
+          if(window.history && history.replaceState){
+            var u = new URL(location.href);
+            u.searchParams.set('lang', state.lang);
+            history.replaceState(null, '', u.toString());
+          }
+        }catch(e){}
+        renderAll();
       });
     });
 
@@ -4180,7 +4197,7 @@
       Object.keys(o).forEach(function(k){ if(/En$/.test(k)) delete o[k]; else stripEn(o[k]); });
     }
   }
-  if(!sharedLink){ stripEn(state.trips); save(); }
+  stripEn(state.trips); if(!sharedLink) save();
   bind();
   if(bootShare()) return;
   if(tripLinkParam) bootTripLink(tripLinkParam);
